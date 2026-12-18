@@ -13,7 +13,9 @@ import androidx.navigation.navArgument
 import com.example.neryva.feature.explore.presentation.ExploreScreen
 import com.example.neryva.feature.explore.presentation.ExploreViewModel
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
+import com.example.neryva.feature.explore.presentation.WelcomeScreen
 
+private const val WelcomeRoute = "welcome"
 private const val ExploreRoute = "explore"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
 
@@ -25,8 +27,18 @@ fun ExploreFeature() {
 
     NavHost(
         navController = navController,
-        startDestination = ExploreRoute
+        startDestination = WelcomeRoute
     ) {
+        composable(route = WelcomeRoute) {
+            WelcomeScreen(
+                onStartClick = {
+                    navController.navigate(ExploreRoute) {
+                        popUpTo(WelcomeRoute) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(route = ExploreRoute) {
             ExploreScreen(
                 uiState = uiState,

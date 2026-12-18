@@ -25,6 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "Neryva"
 include(":app")
 include(":core:designsystem")
+project(":core:designsystem").projectDir = file("../neryva-design-system/designsystem")
 include(":core:model")
 include(":feature:explore")
  
