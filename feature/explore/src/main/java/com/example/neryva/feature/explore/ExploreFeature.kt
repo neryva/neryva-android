@@ -22,13 +22,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.feature.explore.presentation.CompareScreen
 import com.example.neryva.feature.explore.presentation.ExploreCatalogScreen
 import com.example.neryva.feature.explore.presentation.ExploreScreen
 import com.example.neryva.feature.explore.presentation.ExploreViewModel
 import com.example.neryva.feature.explore.presentation.FiltersScreen
+import com.example.neryva.feature.explore.presentation.GlobalMapScreen
+import com.example.neryva.feature.explore.presentation.LocationHistoryScreen
 import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
 import com.example.neryva.feature.explore.presentation.SearchScreen
 import com.example.neryva.feature.explore.presentation.OnboardingScreen
+import com.example.neryva.feature.explore.presentation.SpeciesAboutScreen
+import com.example.neryva.feature.explore.presentation.TrackingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
 
@@ -39,6 +44,11 @@ private const val ExploreRoute = "explore"
 private const val ExploreCatalogRoute = "explore/catalog"
 private const val SearchRoute = "search"
 private const val FiltersRoute = "filters"
+private const val GlobalMapRoute = "global-map"
+private const val TrackingRoute = "tracking"
+private const val LocationHistoryRoute = "location-history"
+private const val CompareRoute = "compare"
+private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
 
 @Composable
@@ -216,6 +226,38 @@ fun ExploreFeature() {
             )
         }
 
+        composable(route = GlobalMapRoute) {
+            GlobalMapScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        composable(route = TrackingRoute) {
+            TrackingScreen(
+                onBackClick = { navController.popBackStack() },
+                onHistoryClick = { navController.navigate(LocationHistoryRoute) }
+            )
+        }
+
+        composable(route = LocationHistoryRoute) {
+            LocationHistoryScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        composable(route = CompareRoute) {
+            CompareScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        composable(
+            route = SpeciesAboutRoute,
+            arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
+        ) { entry ->
+            val speciesId = entry.arguments?.getString("speciesId")
+            val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
+            if (species == null) {
+                Text("Esp e9cie n e3o encontrada.")
+            } else {
+                SpeciesAboutScreen(species = species, onBackClick = { navController.popBackStack() })
+            }
+        }
+
         composable(
             route = SpeciesDetailsRoute,
             arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
@@ -229,8 +271,8 @@ fun ExploreFeature() {
                 NewAnimalDetailsScreen(
                     species = species,
                     onBackClick = { navController.popBackStack() },
-                    onTrackingClick = {},
-                    onDiscoveriesClick = {}
+                    onTrackingClick = { navController.navigate(TrackingRoute) },
+                    onDiscoveriesClick = { navController.navigate("species-about/${species.id}") }
                 )
             }
         }
