@@ -22,8 +22,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.feature.explore.presentation.ExploreCatalogScreen
 import com.example.neryva.feature.explore.presentation.ExploreScreen
 import com.example.neryva.feature.explore.presentation.ExploreViewModel
+import com.example.neryva.feature.explore.presentation.FiltersScreen
+import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
+import com.example.neryva.feature.explore.presentation.SearchScreen
 import com.example.neryva.feature.explore.presentation.OnboardingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
@@ -32,6 +36,9 @@ private const val WelcomeRoute = "welcome"
 private const val OnboardingRoute = "onboarding/{step}"
 private const val OnboardingStartRoute = "onboarding/1"
 private const val ExploreRoute = "explore"
+private const val ExploreCatalogRoute = "explore/catalog"
+private const val SearchRoute = "search"
+private const val FiltersRoute = "filters"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
 
 @Composable
@@ -168,10 +175,44 @@ fun ExploreFeature() {
         composable(route = ExploreRoute) {
             ExploreScreen(
                 uiState = uiState,
+                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
                 }
+            )
+        }
+
+        composable(route = ExploreCatalogRoute) {
+            ExploreCatalogScreen(
+                species = uiState.species,
+                onSpeciesClick = { species ->
+                    viewModel.selectSpecies(species.id)
+                    navController.navigate("species/${species.id}")
+                },
+                onSearchClick = { navController.navigate(SearchRoute) },
+                onFiltersClick = { navController.navigate(FiltersRoute) },
+                onHomeClick = { navController.navigate(ExploreRoute) }
+            )
+        }
+
+        composable(route = SearchRoute) {
+            SearchScreen(
+                species = uiState.species,
+                onBackClick = { navController.popBackStack() },
+                onSpeciesClick = { species ->
+                    viewModel.selectSpecies(species.id)
+                    navController.navigate("species/${species.id}")
+                },
+                onFiltersClick = { navController.navigate(FiltersRoute) }
+            )
+        }
+
+        composable(route = FiltersRoute) {
+            FiltersScreen(
+                onBackClick = { navController.popBackStack() },
+                onApplyClick = { navController.popBackStack() },
+                onClearClick = {}
             )
         }
 
@@ -185,9 +226,11 @@ fun ExploreFeature() {
             if (species == null) {
                 Text("Esp\u00e9cie n\u00e3o encontrada.")
             } else {
-                SpeciesDetailsScreen(
+                NewAnimalDetailsScreen(
                     species = species,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onTrackingClick = {},
+                    onDiscoveriesClick = {}
                 )
             }
         }

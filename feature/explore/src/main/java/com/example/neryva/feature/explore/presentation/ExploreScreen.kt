@@ -59,6 +59,7 @@ import com.example.neryva.feature.explore.R
 fun ExploreScreen(
     uiState: ExploreUiState,
     onSpeciesClick: (MarineSpecies) -> Unit,
+    onExploreClick: () -> Unit = {},
     onMapClick: () -> Unit = {},
     onDiscoveriesClick: () -> Unit = {}
 ) {
@@ -88,6 +89,7 @@ fun ExploreScreen(
             else -> HomeContent(
                 species = uiState.species,
                 onSpeciesClick = onSpeciesClick,
+                onExploreClick = onExploreClick,
                 onMapClick = onMapClick,
                 onDiscoveriesClick = onDiscoveriesClick
             )
@@ -99,6 +101,7 @@ fun ExploreScreen(
 private fun HomeContent(
     species: List<MarineSpecies>,
     onSpeciesClick: (MarineSpecies) -> Unit,
+    onExploreClick: () -> Unit,
     onMapClick: () -> Unit,
     onDiscoveriesClick: () -> Unit
 ) {
@@ -255,7 +258,10 @@ private fun HomeContent(
             NeryvaNavigationItem("Perfil") { selected -> Icon(painterResource(R.drawable.ic_person), null, tint = if (selected) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
         ),
         selectedIndex = selectedNavigation,
-        onItemSelected = { selectedNavigation = it },
+        onItemSelected = {
+            selectedNavigation = it
+            if (it == 1) onExploreClick()
+        },
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
