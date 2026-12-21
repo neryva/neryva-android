@@ -51,7 +51,7 @@ fun FiltersScreen(
             backDescription = "Voltar",
             onBack = onBackClick,
             backIcon = {
-                Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Color(0xFFF5FBFF))
+                Icon(painterResource(R.drawable.ic_arrow_back), null, tint = Color(0xFFF5FBFF))
             }
         )
 
