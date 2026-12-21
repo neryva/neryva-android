@@ -43,7 +43,15 @@ import com.example.neryva.core.designsystem.theme.Abyss
 import com.example.neryva.feature.explore.R
 
 @Composable
-fun DiscoveriesScreen(onDiscoveryClick: (String) -> Unit, onBackClick: () -> Unit) {
+fun DiscoveriesScreen(
+    onDiscoveryClick: (String) -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: () -> Unit = {},
+    onExploreClick: () -> Unit = {},
+    onMapClick: () -> Unit = {},
+    onFavoritesClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {}
+) {
     Box(Modifier.fillMaxSize().background(Abyss).windowInsetsPadding(WindowInsets.safeDrawing)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -80,7 +88,15 @@ fun DiscoveriesScreen(onDiscoveryClick: (String) -> Unit, onBackClick: () -> Uni
                 NeryvaNavigationItem("Perfil") { Icon(painterResource(R.drawable.ic_person), null, tint = if (it) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
             ),
             selectedIndex = 1,
-            onItemSelected = {},
+            onItemSelected = {
+                when (it) {
+                    0 -> onHomeClick()
+                    1 -> onExploreClick()
+                    2 -> onMapClick()
+                    3 -> onFavoritesClick()
+                    4 -> onProfileClick()
+                }
+            },
             modifier = Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
         )
     }

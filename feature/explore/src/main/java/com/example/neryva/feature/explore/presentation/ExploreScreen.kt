@@ -61,7 +61,10 @@ fun ExploreScreen(
     onSpeciesClick: (MarineSpecies) -> Unit,
     onExploreClick: () -> Unit = {},
     onMapClick: () -> Unit = {},
-    onDiscoveriesClick: () -> Unit = {}
+    onDiscoveriesClick: () -> Unit = {},
+    onFavoritesClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -91,7 +94,10 @@ fun ExploreScreen(
                 onSpeciesClick = onSpeciesClick,
                 onExploreClick = onExploreClick,
                 onMapClick = onMapClick,
-                onDiscoveriesClick = onDiscoveriesClick
+                onDiscoveriesClick = onDiscoveriesClick,
+                onFavoritesClick = onFavoritesClick,
+                onProfileClick = onProfileClick,
+                onNotificationsClick = onNotificationsClick
             )
         }
     }
@@ -103,7 +109,10 @@ private fun HomeContent(
     onSpeciesClick: (MarineSpecies) -> Unit,
     onExploreClick: () -> Unit,
     onMapClick: () -> Unit,
-    onDiscoveriesClick: () -> Unit
+    onDiscoveriesClick: () -> Unit,
+    onFavoritesClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onNotificationsClick: () -> Unit
 ) {
     var selectedFilter by remember { mutableIntStateOf(0) }
     var selectedNavigation by remember { mutableIntStateOf(0) }
@@ -137,7 +146,7 @@ private fun HomeContent(
                 Spacer(modifier = Modifier.weight(1f))
                 NeryvaIconButton(
                     contentDescription = "Notificações",
-                    onClick = {},
+                    onClick = onNotificationsClick,
                     size = 42.dp
                 ) {
                     Icon(
@@ -260,7 +269,12 @@ private fun HomeContent(
         selectedIndex = selectedNavigation,
         onItemSelected = {
             selectedNavigation = it
-            if (it == 1) onExploreClick()
+            when (it) {
+                1 -> onExploreClick()
+                2 -> onMapClick()
+                3 -> onFavoritesClick()
+                4 -> onProfileClick()
+            }
         },
         modifier = Modifier
             .align(Alignment.BottomCenter)

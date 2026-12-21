@@ -47,7 +47,10 @@ fun ExploreCatalogScreen(
     onSpeciesClick: (MarineSpecies) -> Unit,
     onSearchClick: () -> Unit,
     onFiltersClick: () -> Unit,
-    onHomeClick: () -> Unit
+    onHomeClick: () -> Unit,
+    onMapClick: () -> Unit = {},
+    onFavoritesClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -183,7 +186,14 @@ fun ExploreCatalogScreen(
                 NeryvaNavigationItem("Perfil") { Icon(painterResource(R.drawable.ic_person), null, tint = if (it) ActionBlue else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
             ),
             selectedIndex = 1,
-            onItemSelected = { if (it == 0) onHomeClick() },
+            onItemSelected = {
+                when (it) {
+                    0 -> onHomeClick()
+                    2 -> onMapClick()
+                    3 -> onFavoritesClick()
+                    4 -> onProfileClick()
+                }
+            },
             modifier = Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
         )
     }

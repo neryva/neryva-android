@@ -196,6 +196,11 @@ fun ExploreFeature() {
             ExploreScreen(
                 uiState = uiState,
                 onExploreClick = { navController.navigate(ExploreCatalogRoute) },
+                onMapClick = { navController.navigate(GlobalMapRoute) },
+                onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
+                onFavoritesClick = { navController.navigate(FavoritesRoute) },
+                onProfileClick = { navController.navigate(ProfileRoute) },
+                onNotificationsClick = { navController.navigate(NotificationsRoute) },
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
@@ -212,7 +217,10 @@ fun ExploreFeature() {
                 },
                 onSearchClick = { navController.navigate(SearchRoute) },
                 onFiltersClick = { navController.navigate(FiltersRoute) },
-                onHomeClick = { navController.navigate(ExploreRoute) }
+                onHomeClick = { navController.navigate(ExploreRoute) },
+                onMapClick = { navController.navigate(GlobalMapRoute) },
+                onFavoritesClick = { navController.navigate(FavoritesRoute) },
+                onProfileClick = { navController.navigate(ProfileRoute) }
             )
         }
 
@@ -273,7 +281,12 @@ fun ExploreFeature() {
         composable(route = DiscoveriesRoute) {
             DiscoveriesScreen(
                 onDiscoveryClick = { title -> navController.navigate("discovery/$title") },
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onHomeClick = { navController.navigate(ExploreRoute) },
+                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
+                onMapClick = { navController.navigate(GlobalMapRoute) },
+                onFavoritesClick = { navController.navigate(FavoritesRoute) },
+                onProfileClick = { navController.navigate(ProfileRoute) }
             )
         }
 
@@ -307,7 +320,7 @@ fun ExploreFeature() {
             val speciesId = entry.arguments?.getString("speciesId")
             val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
             if (species == null) {
-                Text("Esp e9cie n e3o encontrada.")
+                Text("Espécie não encontrada.")
             } else {
                 SpeciesAboutScreen(species = species, onBackClick = { navController.popBackStack() })
             }
