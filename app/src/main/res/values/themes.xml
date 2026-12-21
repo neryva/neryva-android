@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Neryva" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Neryva" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">#07111E</item>
+        <item name="android:navigationBarColor">#07111E</item>
+    </style>
 </resources>

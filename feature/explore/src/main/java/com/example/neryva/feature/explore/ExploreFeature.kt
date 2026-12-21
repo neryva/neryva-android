@@ -1,7 +1,18 @@
 package com.example.neryva.feature.explore
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -10,12 +21,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.neryva.core.designsystem.theme.Abyss
 import com.example.neryva.feature.explore.presentation.ExploreScreen
 import com.example.neryva.feature.explore.presentation.ExploreViewModel
+import com.example.neryva.feature.explore.presentation.OnboardingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
 
 private const val WelcomeRoute = "welcome"
+private const val OnboardingRoute = "onboarding/{step}"
+private const val OnboardingStartRoute = "onboarding/1"
 private const val ExploreRoute = "explore"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
 
@@ -25,15 +40,126 @@ fun ExploreFeature() {
     val viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory)
     val uiState by viewModel.uiState.collectAsState()
 
-    NavHost(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Abyss)
+    ) {
+        NavHost(
         navController = navController,
-        startDestination = WelcomeRoute
+        startDestination = WelcomeRoute,
+        enterTransition = {
+            if (
+                initialState.destination.route?.startsWith("onboarding/") == true &&
+                targetState.destination.route == ExploreRoute
+            ) {
+                val duration = 650
+                val easing = FastOutSlowInEasing
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Up,
+                    animationSpec = tween(duration, easing = easing)
+                ) + fadeIn(animationSpec = tween(duration, easing = easing)) +
+                    scaleIn(
+                        initialScale = 0.92f,
+                        animationSpec = tween(duration, easing = easing)
+                    )
+            } else if (
+                initialState.destination.route?.startsWith("onboarding/") == true &&
+                targetState.destination.route?.startsWith("onboarding/") == true
+            ) {
+                fadeIn(animationSpec = tween(450, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        initialScale = 0.985f,
+                        animationSpec = tween(450, easing = FastOutSlowInEasing)
+                    )
+            } else {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(520, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(520, easing = FastOutSlowInEasing))
+            }
+        },
+        exitTransition = {
+            if (
+                initialState.destination.route?.startsWith("onboarding/") == true &&
+                targetState.destination.route == ExploreRoute
+            ) {
+                val duration = 500
+                val easing = FastOutSlowInEasing
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Up,
+                    animationSpec = tween(duration, easing = easing)
+                ) + fadeOut(animationSpec = tween(duration, easing = easing)) +
+                    scaleOut(
+                        targetScale = 1.06f,
+                        animationSpec = tween(duration, easing = easing)
+                    )
+            } else if (
+                initialState.destination.route?.startsWith("onboarding/") == true &&
+                targetState.destination.route?.startsWith("onboarding/") == true
+            ) {
+                fadeOut(animationSpec = tween(300, easing = FastOutSlowInEasing)) +
+                    scaleOut(
+                        targetScale = 1.015f,
+                        animationSpec = tween(450, easing = FastOutSlowInEasing)
+                    )
+            } else {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(520, easing = FastOutSlowInEasing)
+                ) + fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing))
+            }
+        },
+        popEnterTransition = {
+            slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                animationSpec = tween(520, easing = FastOutSlowInEasing)
+            ) + fadeIn(animationSpec = tween(520, easing = FastOutSlowInEasing)) +
+                scaleIn(
+                    initialScale = 0.96f,
+                    animationSpec = tween(520, easing = FastOutSlowInEasing)
+                )
+        },
+        popExitTransition = {
+            slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                animationSpec = tween(520, easing = FastOutSlowInEasing)
+            ) + fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
+                scaleOut(
+                    targetScale = 1.04f,
+                    animationSpec = tween(520, easing = FastOutSlowInEasing)
+                )
+        }
     ) {
         composable(route = WelcomeRoute) {
             WelcomeScreen(
                 onStartClick = {
-                    navController.navigate(ExploreRoute) {
+                    navController.navigate(OnboardingStartRoute) {
                         popUpTo(WelcomeRoute) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = OnboardingRoute,
+            arguments = listOf(navArgument("step") { type = NavType.IntType })
+        ) { entry ->
+            val step = entry.arguments?.getInt("step") ?: 1
+            OnboardingScreen(
+                step = step,
+                onSkipClick = {
+                    navController.navigate(ExploreRoute) {
+                        popUpTo(OnboardingStartRoute) { inclusive = true }
+                    }
+                },
+                onNextClick = {
+                    if (step < 3) {
+                        navController.navigate("onboarding/${step + 1}")
+                    } else {
+                        navController.navigate(ExploreRoute) {
+                            popUpTo(OnboardingStartRoute) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -64,6 +190,7 @@ fun ExploreFeature() {
                     onBackClick = { navController.popBackStack() }
                 )
             }
+        }
         }
     }
 }

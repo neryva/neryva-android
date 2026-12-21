@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            NeryvaTheme {
+            NeryvaTheme(darkTheme = true) {
                 ExploreFeature()
             }
         }
