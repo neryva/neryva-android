@@ -23,15 +23,20 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.neryva.core.designsystem.theme.Abyss
 import com.example.neryva.feature.explore.presentation.CompareScreen
+import com.example.neryva.feature.explore.presentation.DiscoveriesScreen
+import com.example.neryva.feature.explore.presentation.DiscoveryDetailsScreen
 import com.example.neryva.feature.explore.presentation.ExploreCatalogScreen
 import com.example.neryva.feature.explore.presentation.ExploreScreen
 import com.example.neryva.feature.explore.presentation.ExploreViewModel
+import com.example.neryva.feature.explore.presentation.FavoritesScreen
 import com.example.neryva.feature.explore.presentation.FiltersScreen
 import com.example.neryva.feature.explore.presentation.GlobalMapScreen
 import com.example.neryva.feature.explore.presentation.LocationHistoryScreen
+import com.example.neryva.feature.explore.presentation.NotificationsScreen
 import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
 import com.example.neryva.feature.explore.presentation.SearchScreen
 import com.example.neryva.feature.explore.presentation.OnboardingScreen
+import com.example.neryva.feature.explore.presentation.ProfileScreen
 import com.example.neryva.feature.explore.presentation.SpeciesAboutScreen
 import com.example.neryva.feature.explore.presentation.TrackingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
@@ -50,6 +55,11 @@ private const val LocationHistoryRoute = "location-history"
 private const val CompareRoute = "compare"
 private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
+private const val FavoritesRoute = "favorites"
+private const val DiscoveriesRoute = "discoveries"
+private const val DiscoveryDetailsRoute = "discovery/{title}"
+private const val NotificationsRoute = "notifications"
+private const val ProfileRoute = "profile"
 
 @Composable
 fun ExploreFeature() {
@@ -243,6 +253,51 @@ fun ExploreFeature() {
 
         composable(route = CompareRoute) {
             CompareScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        composable(route = FavoritesRoute) {
+            FavoritesScreen(
+                species = uiState.species,
+                onSpeciesClick = { species ->
+                    viewModel.selectSpecies(species.id)
+                    navController.navigate("species/${species.id}")
+                },
+                onHomeClick = { navController.navigate(ExploreRoute) },
+                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
+                onMapClick = { navController.navigate(GlobalMapRoute) },
+                onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
+                onProfileClick = { navController.navigate(ProfileRoute) }
+            )
+        }
+
+        composable(route = DiscoveriesRoute) {
+            DiscoveriesScreen(
+                onDiscoveryClick = { title -> navController.navigate("discovery/$title") },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = DiscoveryDetailsRoute,
+            arguments = listOf(navArgument("title") { type = NavType.StringType })
+        ) { entry ->
+            DiscoveryDetailsScreen(
+                title = entry.arguments?.getString("title") ?: "Descoberta",
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(route = NotificationsRoute) {
+            NotificationsScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        composable(route = ProfileRoute) {
+            ProfileScreen(
+                onHomeClick = { navController.navigate(ExploreRoute) },
+                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
+                onMapClick = { navController.navigate(GlobalMapRoute) },
+                onFavoritesClick = { navController.navigate(FavoritesRoute) }
+            )
         }
 
         composable(
