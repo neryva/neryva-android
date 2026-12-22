@@ -2,7 +2,9 @@ package com.example.neryva.feature.explore.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,60 +26,145 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.neryva.core.designsystem.component.NeryvaBottomNavigation
+import com.example.neryva.core.designsystem.component.NeryvaButton
+import com.example.neryva.core.designsystem.component.NeryvaInternalHeader
 import com.example.neryva.core.designsystem.component.NeryvaMenuItem
-import com.example.neryva.core.designsystem.component.NeryvaNavigationItem
 import com.example.neryva.core.designsystem.component.NeryvaProfileIndicator
 import com.example.neryva.core.designsystem.theme.ActionBlue
 import com.example.neryva.feature.explore.R
 
 @Composable
-fun ProfileScreen(onHomeClick: () -> Unit, onExploreClick: () -> Unit, onMapClick: () -> Unit, onFavoritesClick: () -> Unit) {
-    androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxSize().background(Color(0xFF07111E)).windowInsetsPadding(WindowInsets.safeDrawing)
+fun ProfileScreen(
+    onBackClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onContinueExploringClick: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF07111E))
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.Image(painterResource(R.drawable.logo), null, Modifier.size(30.dp))
-                    Text("NERYVA", color = Color(0xFFF5FBFF), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+        item {
+            NeryvaInternalHeader(
+                title = "Minha exploração",
+                backDescription = "Voltar",
+                onBack = onBackClick,
+                backIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = null,
+                        tint = Color(0xFFF5FBFF)
+                    )
                 }
-            }
-            item {
-                Text("MEU PERFIL", color = ActionBlue, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 18.dp))
-                Text("Explorador do oceano", color = Color(0xFFF5FBFF), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    NeryvaProfileIndicator("02", "espécies favoritas", Modifier.weight(1f))
-                    NeryvaProfileIndicator("03", "mapas visitados", Modifier.weight(1f))
-                    NeryvaProfileIndicator("03", "descobertas", Modifier.weight(1f))
-                }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    NeryvaMenuItem("Minha coleção", "Animais, mapas e descobertas", {})
-                    NeryvaMenuItem("Configurações", "Preferências e notificações", {})
-                    NeryvaMenuItem("Sobre o Neryva", "Versão da plataforma", {})
-                }
+            )
+        }
+        item {
+            Text(
+                text = "SEU DIÁRIO OCEÂNICO",
+                color = ActionBlue,
+                style = MaterialTheme.typography.labelSmall
+            )
+            Text(
+                text = "Minha exploração",
+                color = Color(0xFFF5FBFF),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Text(
+                text = "Retorne aos animais e espécies que você conhece.",
+                color = Color(0xFFA9C3D8),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                NeryvaProfileIndicator("03", "Espécies conhecidas", Modifier.weight(1f))
+                NeryvaProfileIndicator("05", "Visitas a perfis", Modifier.weight(1f))
             }
         }
-
-        NeryvaBottomNavigation(
-            items = listOf(
-                NeryvaNavigationItem("Início") { Icon(painterResource(R.drawable.ic_home), null, tint = if (it) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Explorar") { Icon(painterResource(R.drawable.ic_explore), null, tint = if (it) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Mapa") { Icon(painterResource(R.drawable.ic_map), null, tint = if (it) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Favoritos") { Icon(painterResource(R.drawable.ic_favorite), null, tint = if (it) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Perfil") { Icon(painterResource(R.drawable.ic_person), null, tint = if (it) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
-            ),
-            selectedIndex = 4,
-            onItemSelected = { when (it) { 0 -> onHomeClick(); 1 -> onExploreClick(); 2 -> onMapClick(); 3 -> onFavoritesClick() } },
-            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
-        )
+        item {
+            Text(
+                text = "Vistos recentemente",
+                color = Color(0xFFF5FBFF),
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RecentSpeciesItem("Atlas", "Tubarão-baleia")
+                RecentSpeciesItem("Íris", "Baleia-azul")
+                RecentSpeciesItem("Maré", "Tartaruga-verde")
+            }
+        }
+        item {
+            NeryvaMenuItem(
+                title = "Configurações",
+                description = "Preferências de navegação",
+                onClick = onSettingsClick,
+                trailingContent = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        tint = Color(0xFFA9C3D8),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            )
+        }
+        item {
+            NeryvaButton(
+                label = "Continuar explorando",
+                onClick = onContinueExploringClick,
+                secondary = true,
+                modifier = Modifier.fillMaxWidth(),
+                trailingContent = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        tint = ActionBlue,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            )
+        }
     }
+}
+
+@Composable
+private fun RecentSpeciesItem(name: String, subtitle: String) {
+    NeryvaMenuItem(
+        title = name,
+        description = subtitle,
+        onClick = {},
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF12384C)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = name.first().uppercase(),
+                    color = ActionBlue,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        },
+        trailingContent = {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = Color(0xFFA9C3D8),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    )
 }
