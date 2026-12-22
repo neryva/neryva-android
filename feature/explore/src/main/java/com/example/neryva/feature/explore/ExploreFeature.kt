@@ -32,11 +32,15 @@ import com.example.neryva.feature.explore.presentation.FavoritesScreen
 import com.example.neryva.feature.explore.presentation.FiltersScreen
 import com.example.neryva.feature.explore.presentation.GlobalMapScreen
 import com.example.neryva.feature.explore.presentation.LocationHistoryScreen
+import com.example.neryva.feature.explore.presentation.NotificationPreferencesScreen
 import com.example.neryva.feature.explore.presentation.NotificationsScreen
 import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
 import com.example.neryva.feature.explore.presentation.SearchScreen
 import com.example.neryva.feature.explore.presentation.OnboardingScreen
+import com.example.neryva.feature.explore.presentation.AboutNeryvaScreen
 import com.example.neryva.feature.explore.presentation.ProfileScreen
+import com.example.neryva.feature.explore.presentation.ScientificSourcesScreen
+import com.example.neryva.feature.explore.presentation.SettingsScreen
 import com.example.neryva.feature.explore.presentation.SpeciesAboutScreen
 import com.example.neryva.feature.explore.presentation.TrackingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
@@ -60,6 +64,10 @@ private const val DiscoveriesRoute = "discoveries"
 private const val DiscoveryDetailsRoute = "discovery/{title}"
 private const val NotificationsRoute = "notifications"
 private const val ProfileRoute = "profile"
+private const val SettingsRoute = "settings"
+private const val NotificationPreferencesRoute = "notification-preferences"
+private const val ScientificSourcesRoute = "scientific-sources"
+private const val AboutNeryvaRoute = "about-neryva"
 
 @Composable
 fun ExploreFeature() {
@@ -306,10 +314,36 @@ fun ExploreFeature() {
 
         composable(route = ProfileRoute) {
             ProfileScreen(
-                onHomeClick = { navController.navigate(ExploreRoute) },
-                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
-                onMapClick = { navController.navigate(GlobalMapRoute) },
-                onFavoritesClick = { navController.navigate(FavoritesRoute) }
+                onBackClick = { navController.popBackStack() },
+                onSettingsClick = { navController.navigate(SettingsRoute) },
+                onContinueExploringClick = { navController.navigate(ExploreRoute) }
+            )
+        }
+
+        composable(route = SettingsRoute) {
+            SettingsScreen(
+                onBackClick = { navController.popBackStack() },
+                onNotificationsClick = { navController.navigate(NotificationPreferencesRoute) },
+                onScientificSourcesClick = { navController.navigate(ScientificSourcesRoute) },
+                onAboutClick = { navController.navigate(AboutNeryvaRoute) }
+            )
+        }
+
+        composable(route = NotificationPreferencesRoute) {
+            NotificationPreferencesScreen(
+                onBackClick = { navController.popBackStack() },
+                onBackToSettingsClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(route = ScientificSourcesRoute) {
+            ScientificSourcesScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        composable(route = AboutNeryvaRoute) {
+            AboutNeryvaScreen(
+                onBackClick = { navController.popBackStack() },
+                onScientificSourcesClick = { navController.navigate(ScientificSourcesRoute) }
             )
         }
 
