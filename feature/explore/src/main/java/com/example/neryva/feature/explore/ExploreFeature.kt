@@ -1,12 +1,7 @@
 package com.example.neryva.feature.explore
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -83,88 +79,10 @@ fun ExploreFeature() {
         NavHost(
         navController = navController,
         startDestination = WelcomeRoute,
-        enterTransition = {
-            if (
-                initialState.destination.route?.startsWith("onboarding/") == true &&
-                targetState.destination.route == ExploreRoute
-            ) {
-                val duration = 650
-                val easing = FastOutSlowInEasing
-                slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Up,
-                    animationSpec = tween(duration, easing = easing)
-                ) + fadeIn(animationSpec = tween(duration, easing = easing)) +
-                    scaleIn(
-                        initialScale = 0.92f,
-                        animationSpec = tween(duration, easing = easing)
-                    )
-            } else if (
-                initialState.destination.route?.startsWith("onboarding/") == true &&
-                targetState.destination.route?.startsWith("onboarding/") == true
-            ) {
-                fadeIn(animationSpec = tween(450, easing = FastOutSlowInEasing)) +
-                    scaleIn(
-                        initialScale = 0.985f,
-                        animationSpec = tween(450, easing = FastOutSlowInEasing)
-                    )
-            } else {
-                slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(520, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(520, easing = FastOutSlowInEasing))
-            }
-        },
-        exitTransition = {
-            if (
-                initialState.destination.route?.startsWith("onboarding/") == true &&
-                targetState.destination.route == ExploreRoute
-            ) {
-                val duration = 500
-                val easing = FastOutSlowInEasing
-                slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Up,
-                    animationSpec = tween(duration, easing = easing)
-                ) + fadeOut(animationSpec = tween(duration, easing = easing)) +
-                    scaleOut(
-                        targetScale = 1.06f,
-                        animationSpec = tween(duration, easing = easing)
-                    )
-            } else if (
-                initialState.destination.route?.startsWith("onboarding/") == true &&
-                targetState.destination.route?.startsWith("onboarding/") == true
-            ) {
-                fadeOut(animationSpec = tween(300, easing = FastOutSlowInEasing)) +
-                    scaleOut(
-                        targetScale = 1.015f,
-                        animationSpec = tween(450, easing = FastOutSlowInEasing)
-                    )
-            } else {
-                slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(520, easing = FastOutSlowInEasing)
-                ) + fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing))
-            }
-        },
-        popEnterTransition = {
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                animationSpec = tween(520, easing = FastOutSlowInEasing)
-            ) + fadeIn(animationSpec = tween(520, easing = FastOutSlowInEasing)) +
-                scaleIn(
-                    initialScale = 0.96f,
-                    animationSpec = tween(520, easing = FastOutSlowInEasing)
-                )
-        },
-        popExitTransition = {
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                animationSpec = tween(520, easing = FastOutSlowInEasing)
-            ) + fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
-                scaleOut(
-                    targetScale = 1.04f,
-                    animationSpec = tween(520, easing = FastOutSlowInEasing)
-                )
-        }
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None }
     ) {
         composable(route = WelcomeRoute) {
             WelcomeScreen(
@@ -203,11 +121,11 @@ fun ExploreFeature() {
         composable(route = ExploreRoute) {
             ExploreScreen(
                 uiState = uiState,
-                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
-                onMapClick = { navController.navigate(GlobalMapRoute) },
-                onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
-                onFavoritesClick = { navController.navigate(FavoritesRoute) },
-                onProfileClick = { navController.navigate(ProfileRoute) },
+                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
+                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
+                onDiscoveriesClick = { navController.navigateBottomRoute(DiscoveriesRoute) },
+                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
+                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) },
                 onNotificationsClick = { navController.navigate(NotificationsRoute) },
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
@@ -225,10 +143,10 @@ fun ExploreFeature() {
                 },
                 onSearchClick = { navController.navigate(SearchRoute) },
                 onFiltersClick = { navController.navigate(FiltersRoute) },
-                onHomeClick = { navController.navigate(ExploreRoute) },
-                onMapClick = { navController.navigate(GlobalMapRoute) },
-                onFavoritesClick = { navController.navigate(FavoritesRoute) },
-                onProfileClick = { navController.navigate(ProfileRoute) }
+                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
+                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
+                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
+                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
             )
         }
 
@@ -253,7 +171,13 @@ fun ExploreFeature() {
         }
 
         composable(route = GlobalMapRoute) {
-            GlobalMapScreen(onBackClick = { navController.popBackStack() })
+            GlobalMapScreen(
+                onBackClick = { navController.popBackStack() },
+                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
+                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
+                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
+                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
+            )
         }
 
         composable(route = TrackingRoute) {
@@ -278,11 +202,11 @@ fun ExploreFeature() {
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
                 },
-                onHomeClick = { navController.navigate(ExploreRoute) },
-                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
-                onMapClick = { navController.navigate(GlobalMapRoute) },
-                onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
-                onProfileClick = { navController.navigate(ProfileRoute) }
+                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
+                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
+                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
+                onDiscoveriesClick = { navController.navigateBottomRoute(DiscoveriesRoute) },
+                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
             )
         }
 
@@ -290,11 +214,11 @@ fun ExploreFeature() {
             DiscoveriesScreen(
                 onDiscoveryClick = { title -> navController.navigate("discovery/$title") },
                 onBackClick = { navController.popBackStack() },
-                onHomeClick = { navController.navigate(ExploreRoute) },
-                onExploreClick = { navController.navigate(ExploreCatalogRoute) },
-                onMapClick = { navController.navigate(GlobalMapRoute) },
-                onFavoritesClick = { navController.navigate(FavoritesRoute) },
-                onProfileClick = { navController.navigate(ProfileRoute) }
+                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
+                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
+                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
+                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
+                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
             )
         }
 
@@ -316,7 +240,7 @@ fun ExploreFeature() {
             ProfileScreen(
                 onBackClick = { navController.popBackStack() },
                 onSettingsClick = { navController.navigate(SettingsRoute) },
-                onContinueExploringClick = { navController.navigate(ExploreRoute) }
+                onContinueExploringClick = { navController.navigateBottomRoute(ExploreRoute) }
             )
         }
 
@@ -347,37 +271,47 @@ fun ExploreFeature() {
             )
         }
 
-        composable(
-            route = SpeciesAboutRoute,
-            arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
-        ) { entry ->
-            val speciesId = entry.arguments?.getString("speciesId")
-            val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
-            if (species == null) {
-                Text("Espécie não encontrada.")
-            } else {
-                SpeciesAboutScreen(species = species, onBackClick = { navController.popBackStack() })
+            composable(
+                route = SpeciesAboutRoute,
+                arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
+            ) { entry ->
+                val speciesId = entry.arguments?.getString("speciesId")
+                val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
+                if (species == null) {
+                    Text("Espécie não encontrada.")
+                } else {
+                    SpeciesAboutScreen(species = species, onBackClick = { navController.popBackStack() })
+                }
+            }
+
+            composable(
+                route = SpeciesDetailsRoute,
+                arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
+            ) { entry ->
+                val speciesId = entry.arguments?.getString("speciesId")
+                val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
+
+                if (species == null) {
+                    Text("Esp\u00e9cie n\u00e3o encontrada.")
+                } else {
+                    NewAnimalDetailsScreen(
+                        species = species,
+                        onBackClick = { navController.popBackStack() },
+                        onTrackingClick = { navController.navigate(TrackingRoute) },
+                        onDiscoveriesClick = { navController.navigate("species-about/${species.id}") }
+                    )
+                }
             }
         }
+    }
+}
 
-        composable(
-            route = SpeciesDetailsRoute,
-            arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
-        ) { entry ->
-            val speciesId = entry.arguments?.getString("speciesId")
-            val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
-
-            if (species == null) {
-                Text("Esp\u00e9cie n\u00e3o encontrada.")
-            } else {
-                NewAnimalDetailsScreen(
-                    species = species,
-                    onBackClick = { navController.popBackStack() },
-                    onTrackingClick = { navController.navigate(TrackingRoute) },
-                    onDiscoveriesClick = { navController.navigate("species-about/${species.id}") }
-                )
-            }
-        }
+private fun NavHostController.navigateBottomRoute(route: String) {
+    navigate(route) {
+        launchSingleTop = true
+        restoreState = true
+        popUpTo(ExploreRoute) {
+            saveState = true
         }
     }
 }

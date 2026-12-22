@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.Icon
@@ -24,7 +25,13 @@ import com.example.neryva.core.designsystem.component.NeryvaNavigationItem
 import com.example.neryva.feature.explore.R
 
 @Composable
-fun GlobalMapScreen(onBackClick: () -> Unit) {
+fun GlobalMapScreen(
+    onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
+    onExploreClick: () -> Unit,
+    onFavoritesClick: () -> Unit,
+    onProfileClick: () -> Unit
+) {
     val route = listOf(
         Offset(0.18f, 0.72f), Offset(0.31f, 0.64f), Offset(0.46f, 0.53f),
         Offset(0.58f, 0.43f), Offset(0.72f, 0.36f), Offset(0.84f, 0.29f)
@@ -56,14 +63,21 @@ fun GlobalMapScreen(onBackClick: () -> Unit) {
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         NeryvaBottomNavigation(
             items = listOf(
-                NeryvaNavigationItem("Início") { Icon(painterResource(R.drawable.ic_home), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = androidx.compose.ui.Modifier) },
-                NeryvaNavigationItem("Explorar") { Icon(painterResource(R.drawable.ic_explore), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = androidx.compose.ui.Modifier) },
-                NeryvaNavigationItem("Mapa") { Icon(painterResource(R.drawable.ic_map), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = androidx.compose.ui.Modifier) },
-                NeryvaNavigationItem("Favoritos") { Icon(painterResource(R.drawable.ic_favorite), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = androidx.compose.ui.Modifier) },
-                NeryvaNavigationItem("Perfil") { Icon(painterResource(R.drawable.ic_person), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = androidx.compose.ui.Modifier) }
+                NeryvaNavigationItem("Início") { Icon(painterResource(R.drawable.ic_home), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
+                NeryvaNavigationItem("Explorar") { Icon(painterResource(R.drawable.ic_explore), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
+                NeryvaNavigationItem("Mapa") { Icon(painterResource(R.drawable.ic_map), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
+                NeryvaNavigationItem("Favoritos") { Icon(painterResource(R.drawable.ic_favorite), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
+                NeryvaNavigationItem("Perfil") { Icon(painterResource(R.drawable.ic_person), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
             ),
             selectedIndex = 2,
-            onItemSelected = {},
+            onItemSelected = {
+                when (it) {
+                    0 -> onHomeClick()
+                    1 -> onExploreClick()
+                    3 -> onFavoritesClick()
+                    4 -> onProfileClick()
+                }
+            },
             modifier = Modifier.padding(bottom = 8.dp)
         )
     }
