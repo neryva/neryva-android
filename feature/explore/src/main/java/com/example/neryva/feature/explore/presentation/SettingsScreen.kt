@@ -1,95 +1,80 @@
 package com.example.neryva.feature.explore.presentation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.example.neryva.core.designsystem.component.NeryvaInternalHeader
-import com.example.neryva.core.designsystem.component.NeryvaMenuItem
-import com.example.neryva.core.designsystem.theme.ActionBlue
+import com.example.neryva.core.designsystem.theme.Coral
 import com.example.neryva.feature.explore.R
 
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
+    settings: AppSettings,
     onBackClick: () -> Unit,
-    onAccessibilityClick: () -> Unit = {},
+    onLanguageClick: () -> Unit,
+    onAccessibilityClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onScientificSourcesClick: () -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
+    onRestoreClick: () -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF07111E))
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            NeryvaInternalHeader(
-                title = "Configurações",
-                backDescription = "Voltar",
-                onBack = onBackClick,
-                backIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = null,
-                        tint = Color(0xFFF5FBFF)
-                    )
-                }
-            )
-        }
-        item {
-            Text("PREFERÊNCIAS", color = ActionBlue, style = MaterialTheme.typography.labelSmall)
-            Text(
-                text = "Configurações",
-                color = Color(0xFFF5FBFF),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-            Text(
-                text = "Ajuste sua experiência de exploração.",
-                color = Color(0xFFA9C3D8),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        item { SettingsMenuItem("Idioma", "Português (Brasil)", onClick = {}) }
-        item { SettingsMenuItem("Acessibilidade", "O aplicativo respeita a preferência por movimento reduzido.", onClick = onAccessibilityClick) }
-        item { SettingsMenuItem("Notificações", "Escolha o que deseja acompanhar", onClick = onNotificationsClick) }
-        item { SettingsMenuItem("Fontes científicas", "Origem dos dados e avisos", onClick = onScientificSourcesClick) }
-        item { SettingsMenuItem("Sobre o Neryva", "Missão, tecnologia e créditos", onClick = onAboutClick) }
-    }
-}
+    val motion = if (rememberReducedMotion()) "movimento reduzido" else "movimento normal"
+    val notifications = listOf(settings.notifyRecords, settings.notifyFavorites, settings.notifyDiscoveries).count { it }
 
-@Composable
-private fun SettingsMenuItem(title: String, description: String, onClick: () -> Unit) {
-    NeryvaMenuItem(
-        title = title,
-        description = description,
-        onClick = onClick,
-        trailingContent = {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = Color(0xFFA9C3D8),
-                modifier = Modifier.size(20.dp)
+    SettingsPage("Configurações", "O Neryva do seu jeito.", onBackClick) {
+        item {
+            SettingsSection("Preferências")
+            SettingsLink(
+                "Idioma",
+                "${settings.language.label} (${settings.language.region})",
+                onLanguageClick,
+                R.drawable.ic_language
+            )
+            SettingsDivider()
+            SettingsLink(
+                "Acessibilidade",
+                "Texto ${settings.textSize.label.lowercase()}, $motion",
+                onAccessibilityClick,
+                R.drawable.ic_accessibility
+            )
+            SettingsDivider()
+            SettingsLink(
+                "Notificações",
+                when (notifications) {
+                    0 -> "Todas desligadas"
+                    1 -> "1 de 3 ligada"
+                    else -> "$notifications de 3 ligadas"
+                },
+                onNotificationsClick,
+                R.drawable.ic_notifications
             )
         }
-    )
+        item {
+            SettingsSection("Informações")
+            SettingsLink("Fontes científicas", "Referências e limites dos dados", onScientificSourcesClick, R.drawable.ic_book)
+            SettingsDivider()
+            SettingsLink("Sobre o Neryva", "Missão, tecnologia e versão", onAboutClick, R.drawable.ic_info)
+        }
+        if (settings != AppSettings()) {
+            item {
+                Text(
+                    "Restaurar configurações padrão",
+                    color = Coral,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .padding(top = 20.dp)
+                        .clickable(role = Role.Button, onClick = onRestoreClick)
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight()
+                        .padding(horizontal = 20.dp)
+                )
+            }
+        }
+    }
 }

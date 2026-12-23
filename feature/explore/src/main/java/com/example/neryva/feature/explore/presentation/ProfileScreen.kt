@@ -99,7 +99,7 @@ fun ProfileScreen(
                 Box(Modifier.padding(horizontal = 20.dp)) {
                     NeryvaMenuItem(
                         title = "Configurações",
-                        description = "Notificações, fontes e sobre o app",
+                        description = "Idioma, acessibilidade e notificações",
                         onClick = onSettingsClick,
                         trailingContent = {
                             Icon(

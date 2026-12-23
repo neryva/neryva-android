@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.NavHostController
@@ -19,6 +22,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.feature.explore.presentation.AccessibilityScreen
+import com.example.neryva.feature.explore.presentation.AppSettings
+import com.example.neryva.feature.explore.presentation.AppSettingsStore
 import com.example.neryva.feature.explore.presentation.CompareScreen
 import com.example.neryva.feature.explore.presentation.DiscoveriesScreen
 import com.example.neryva.feature.explore.presentation.DiscoveryDetailsScreen
@@ -28,6 +34,8 @@ import com.example.neryva.feature.explore.presentation.ExploreViewModel
 import com.example.neryva.feature.explore.presentation.FavoritesScreen
 import com.example.neryva.feature.explore.presentation.FiltersScreen
 import com.example.neryva.feature.explore.presentation.GlobalMapScreen
+import com.example.neryva.feature.explore.presentation.LanguageScreen
+import com.example.neryva.feature.explore.presentation.LocalAppSettings
 import com.example.neryva.feature.explore.presentation.LocationHistoryScreen
 import com.example.neryva.feature.explore.presentation.NotificationPreferencesScreen
 import com.example.neryva.feature.explore.presentation.NotificationsScreen
@@ -43,6 +51,7 @@ import com.example.neryva.feature.explore.presentation.TrackingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
 import com.example.neryva.feature.explore.presentation.WhaleStoryTitle
+import com.example.neryva.feature.explore.presentation.rememberAppSettingsStore
 
 private const val WelcomeRoute = "welcome"
 private const val OnboardingRoute = "onboarding/{step}"
@@ -63,6 +72,8 @@ private const val DiscoveryDetailsRoute = "discovery/{title}"
 private const val NotificationsRoute = "notifications"
 private const val ProfileRoute = "profile"
 private const val SettingsRoute = "settings"
+private const val LanguageRoute = "language"
+private const val AccessibilityRoute = "accessibility"
 private const val NotificationPreferencesRoute = "notification-preferences"
 private const val ScientificSourcesRoute = "scientific-sources"
 private const val AboutNeryvaRoute = "about-neryva"
@@ -71,6 +82,17 @@ private val TabRoutes = listOf(ExploreRoute, ExploreCatalogRoute, GlobalMapRoute
 
 @Composable
 fun ExploreFeature() {
+    val store = rememberAppSettingsStore()
+    val density = LocalDensity.current
+    val scaledDensity = Density(density.density, density.fontScale * store.settings.textSize.scale)
+
+    CompositionLocalProvider(LocalAppSettings provides store.settings, LocalDensity provides scaledDensity) {
+        ExploreNavigation(store)
+    }
+}
+
+@Composable
+private fun ExploreNavigation(store: AppSettingsStore) {
     val navController = rememberNavController()
     val viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory)
     val uiState by viewModel.uiState.collectAsState()
@@ -212,6 +234,7 @@ fun ExploreFeature() {
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
                 },
+                onTrackingClick = { navController.navigate("tracking/${it.id}") },
                 onTabSelected = onTabSelected
             )
         }
@@ -235,7 +258,17 @@ fun ExploreFeature() {
         }
 
         composable(route = NotificationsRoute) {
-            NotificationsScreen(onBackClick = { navController.popBackStack() })
+            NotificationsScreen(
+                settings = store.settings,
+                onBackClick = { navController.popBackStack() },
+                onTrackingClick = { navController.navigate("tracking/$it") },
+                onHistoryClick = { navController.navigate("location-history/$it") },
+                onDiscoveryClick = { navController.navigate("discovery/${Uri.encode(it)}") },
+                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
+                onPreferencesClick = {
+                    navController.navigate(NotificationPreferencesRoute) { popUpTo(NotificationsRoute) { inclusive = true } }
+                }
+            )
         }
 
         composable(route = ProfileRoute) {
@@ -251,17 +284,33 @@ fun ExploreFeature() {
 
         composable(route = SettingsRoute) {
             SettingsScreen(
+                settings = store.settings,
                 onBackClick = { navController.popBackStack() },
+                onLanguageClick = { navController.navigate(LanguageRoute) },
+                onAccessibilityClick = { navController.navigate(AccessibilityRoute) },
                 onNotificationsClick = { navController.navigate(NotificationPreferencesRoute) },
                 onScientificSourcesClick = { navController.navigate(ScientificSourcesRoute) },
-                onAboutClick = { navController.navigate(AboutNeryvaRoute) }
+                onAboutClick = { navController.navigate(AboutNeryvaRoute) },
+                onRestoreClick = { store.update(AppSettings()) }
             )
+        }
+
+        composable(route = LanguageRoute) {
+            LanguageScreen(store.settings, store::update, onBackClick = { navController.popBackStack() })
+        }
+
+        composable(route = AccessibilityRoute) {
+            AccessibilityScreen(store.settings, store::update, onBackClick = { navController.popBackStack() })
         }
 
         composable(route = NotificationPreferencesRoute) {
             NotificationPreferencesScreen(
-                onBackClick = { navController.popBackStack() },
-                onBackToSettingsClick = { navController.popBackStack() }
+                settings = store.settings,
+                onSettingsChange = store::update,
+                onNotificationsClick = {
+                    navController.navigate(NotificationsRoute) { popUpTo(NotificationPreferencesRoute) { inclusive = true } }
+                },
+                onBackClick = { navController.popBackStack() }
             )
         }
 

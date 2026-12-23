@@ -29,9 +29,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 
 @Composable
-internal fun rememberReducedMotion(): Boolean {
+internal fun rememberReducedMotion(): Boolean = rememberSystemReducedMotion() || LocalAppSettings.current.reduceMotion
+
+@Composable
+internal fun rememberSystemReducedMotion(): Boolean {
     val context = LocalContext.current
-    return remember {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    return remember(lifecycleState) {
         Settings.Global.getFloat(
             context.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -57,7 +61,7 @@ internal fun LoopingVideo(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
-        if (!rememberReducedMotion()) {
+        if (!rememberReducedMotion() && LocalAppSettings.current.playVideos) {
             key(video) {
                 val context = LocalContext.current
                 val controller = remember { VideoController(context.applicationContext, video) }

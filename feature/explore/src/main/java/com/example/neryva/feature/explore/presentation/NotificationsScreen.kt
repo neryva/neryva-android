@@ -1,40 +1,75 @@
 package com.example.neryva.feature.explore.presentation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.example.neryva.core.designsystem.component.NeryvaInternalHeader
-import com.example.neryva.core.designsystem.component.NeryvaNotificationItem
-import com.example.neryva.core.designsystem.theme.ActionBlue
+import com.example.neryva.core.designsystem.component.NeryvaButton
 import com.example.neryva.feature.explore.R
 
+private class Notice(val title: String, val description: String, val icon: Int, val onClick: () -> Unit)
+
 @Composable
-fun NotificationsScreen(onBackClick: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF07111E)).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp)
+internal fun NotificationsScreen(
+    settings: AppSettings,
+    onBackClick: () -> Unit,
+    onTrackingClick: (String) -> Unit,
+    onHistoryClick: (String) -> Unit,
+    onDiscoveryClick: (String) -> Unit,
+    onFavoritesClick: () -> Unit,
+    onPreferencesClick: () -> Unit
+) {
+    val notices = buildList {
+        if (settings.notifyRecords) {
+            add(Notice("Atlas mudou de posição", "Veja no mapa por onde ele passou.", R.drawable.ic_map) {
+                onTrackingClick("whale-shark")
+            })
+            add(Notice("Novo registro de Maré", "O diário dela tem mais uma parada.", R.drawable.ic_map) {
+                onHistoryClick("green-turtle")
+            })
+        }
+        if (settings.notifyDiscoveries) {
+            add(Notice("Nova história", WhaleStoryTitle, R.drawable.ic_book) { onDiscoveryClick(WhaleStoryTitle) })
+        }
+        if (settings.notifyFavorites) {
+            add(
+                Notice(
+                    "Novidades nos favoritos",
+                    "Confira os animais que você acompanha.",
+                    R.drawable.ic_favorite,
+                    onFavoritesClick
+                )
+            )
+        }
+    }
+
+    SettingsPage(
+        "Avisos",
+        if (notices.isEmpty()) "Todos os avisos estão desligados." else "O que aconteceu por aqui.",
+        onBackClick
     ) {
-        NeryvaInternalHeader(
-            title = "Notificações",
-            backDescription = "Voltar",
-            onBack = onBackClick,
-            backIcon = { Icon(painterResource(R.drawable.ic_arrow_back), null, tint = Color(0xFFF5FBFF)) }
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
-            NeryvaNotificationItem("Nova localização", "Atlas apresentou hoje uma nova coordenada.", {}, icon = { Icon(painterResource(R.drawable.ic_map), null, tint = ActionBlue) })
-            NeryvaNotificationItem("Novo registro disponível", "Chegou ao app um novo registro de local.", {}, icon = { Icon(painterResource(R.drawable.ic_notifications), null, tint = ActionBlue) })
-            NeryvaNotificationItem("Descoberta científica", "Nova análise sobre baleias publicada.", {}, icon = { Icon(painterResource(R.drawable.ic_book), null, tint = ActionBlue) })
-            NeryvaNotificationItem("Animal favorito", "Tartaruga verde adicionada aos favoritos.", {}, icon = { Icon(painterResource(R.drawable.ic_favorite), null, tint = ActionBlue) })
+        item {
+            notices.forEachIndexed { index, notice ->
+                if (index > 0) SettingsDivider()
+                SettingsLink(
+                    notice.title,
+                    notice.description,
+                    notice.onClick,
+                    notice.icon,
+                    if (index == 0) Modifier.padding(top = 20.dp) else Modifier
+                )
+            }
+        }
+        item {
+            NeryvaButton(
+                "Escolher avisos",
+                onPreferencesClick,
+                Modifier.padding(start = 20.dp, top = 24.dp),
+                secondary = notices.isNotEmpty()
+            )
+            if (notices.isNotEmpty()) {
+                SettingsParagraph("Avisos de demonstração.", Modifier.padding(top = 16.dp))
+            }
         }
     }
 }
