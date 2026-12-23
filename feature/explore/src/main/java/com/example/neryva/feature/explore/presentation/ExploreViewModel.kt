@@ -57,6 +57,13 @@ class ExploreViewModel(
         }
     }
 
+    fun toggleFavorite(speciesId: String) {
+        _uiState.update { current ->
+            val ids = current.favoriteIds
+            current.copy(favoriteIds = if (speciesId in ids) ids - speciesId else ids + speciesId)
+        }
+    }
+
     companion object {
         val Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")

@@ -1,84 +1,120 @@
 package com.example.neryva.feature.explore.presentation
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.neryva.core.designsystem.component.NeryvaFilterChip
-import com.example.neryva.core.designsystem.component.NeryvaInternalHeader
-import com.example.neryva.core.designsystem.component.NeryvaOceanMap
-import com.example.neryva.core.designsystem.component.NeryvaBottomNavigation
-import com.example.neryva.core.designsystem.component.NeryvaNavigationItem
-import com.example.neryva.feature.explore.R
+import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.core.designsystem.theme.BrandCyan
+import com.example.neryva.core.designsystem.theme.Coral
+import com.example.neryva.core.designsystem.theme.PrimaryText
+import com.example.neryva.core.designsystem.theme.SecondaryText
+import com.example.neryva.core.designsystem.theme.SubtleBorder
+import kotlin.math.roundToInt
 
 @Composable
-fun GlobalMapScreen(
-    onBackClick: () -> Unit,
-    onHomeClick: () -> Unit,
-    onExploreClick: () -> Unit,
-    onFavoritesClick: () -> Unit,
-    onProfileClick: () -> Unit
-) {
-    val route = listOf(
-        Offset(0.18f, 0.72f), Offset(0.31f, 0.64f), Offset(0.46f, 0.53f),
-        Offset(0.58f, 0.43f), Offset(0.72f, 0.36f), Offset(0.84f, 0.29f)
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF07111E))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 16.dp)
-    ) {
-        NeryvaInternalHeader(
-            title = "Mapa global",
-            backDescription = "Voltar",
-            onBack = onBackClick,
-            backIcon = { Icon(painterResource(R.drawable.ic_arrow_back), null, tint = Color(0xFFF5FBFF)) }
-        )
-        LazyRow {
-            item { NeryvaFilterChip("Todos", true, {}) }
-            item { androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp)); NeryvaFilterChip("Tubarão", false, {}) }
-            item { androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp)); NeryvaFilterChip("Baleia", false, {}) }
-            item { androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp)); NeryvaFilterChip("Tartaruga", false, {}) }
-        }
-        NeryvaOceanMap(
-            routePoints = route,
-            modifier = Modifier.padding(top = 14.dp),
-            height = 310.dp
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-        NeryvaBottomNavigation(
-            items = listOf(
-                NeryvaNavigationItem("Início") { Icon(painterResource(R.drawable.ic_home), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Explorar") { Icon(painterResource(R.drawable.ic_explore), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Mapa") { Icon(painterResource(R.drawable.ic_map), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Favoritos") { Icon(painterResource(R.drawable.ic_favorite), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-                NeryvaNavigationItem("Perfil") { Icon(painterResource(R.drawable.ic_person), null, tint = if (it) androidx.compose.ui.graphics.Color(0xFF41CFF4) else androidx.compose.ui.graphics.Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
-            ),
-            selectedIndex = 2,
-            onItemSelected = {
-                when (it) {
-                    0 -> onHomeClick()
-                    1 -> onExploreClick()
-                    3 -> onFavoritesClick()
-                    4 -> onProfileClick()
+fun GlobalMapScreen(onTabSelected: (Int) -> Unit) {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    var progress by rememberSaveable { mutableFloatStateOf(0.6f) }
+    val track = Tracks[selected]
+    val position = track.points.at(progress)
+
+    Column(Modifier.fillMaxSize().background(Abyss)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .clipToBounds()
+                    .semantics { contentDescription = "Mapa do Atlântico com a rota simulada de ${track.name}" }
+                    .pointerInput(Unit) {
+                        detectTapGestures { tap ->
+                            val projection = atlanticProjection(Size(size.width.toFloat(), size.height.toFloat()))
+                            val nearest = Tracks.indices.minBy { index ->
+                                (0..40).minOf { (projection.toScreen(Tracks[index].points.at(it / 40f)) - tap).getDistance() }
+                            }
+                            selected = nearest
+                        }
+                    }
+            ) {
+                val projection = atlanticProjection(size)
+                drawOcean(projection)
+                Tracks.forEachIndexed { index, item ->
+                    val active = index == selected
+                    drawRoute(item.points, progress, projection, active)
+                    val p = projection.toScreen(item.points.at(progress))
+                    if (active) {
+                        drawCircle(Coral.copy(alpha = 0.22f), 20.dp.toPx(), p)
+                        drawCircle(PrimaryText, 8.dp.toPx(), p)
+                        drawCircle(Coral, 5.5.dp.toPx(), p)
+                    } else {
+                        drawCircle(BrandCyan.copy(alpha = 0.7f), 4.dp.toPx(), p)
+                    }
                 }
-            },
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+            }
+            Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 20.dp, top = 16.dp)) {
+                Text("Rotas no\nAtlântico", color = PrimaryText, style = MaterialTheme.typography.headlineLarge)
+            }
+        }
+
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tracks.forEachIndexed { index, item ->
+                    NeryvaFilterChip(item.name, selected == index, { selected = index })
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(track.species, color = PrimaryText, style = MaterialTheme.typography.headlineMedium)
+                    Text(formatPosition(position), color = SecondaryText, style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    "Dia ${1 + (progress * (SimulatedDays - 1)).roundToInt()}",
+                    color = Coral,
+                    style = MaterialTheme.typography.headlineMedium
+                )
+            }
+            Slider(
+                value = progress,
+                onValueChange = { progress = it },
+                modifier = Modifier.semantics { contentDescription = "Dia da trajetória" },
+                colors = SliderDefaults.colors(
+                    thumbColor = Coral,
+                    activeTrackColor = Coral,
+                    inactiveTrackColor = SubtleBorder
+                )
+            )
+            Text(
+                "Arraste para acompanhar o percurso. Trajetórias simuladas.",
+                color = SecondaryText,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        ExploreTabBar(selectedIndex = 2, onTabSelected = onTabSelected)
     }
 }

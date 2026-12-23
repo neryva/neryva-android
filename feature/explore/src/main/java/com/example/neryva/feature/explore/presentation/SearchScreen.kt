@@ -4,8 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -19,14 +23,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.neryva.core.designsystem.component.NeryvaInternalHeader
 import com.example.neryva.core.designsystem.component.NeryvaSearchField
-import com.example.neryva.core.designsystem.component.NeryvaSearchResultItem
 import com.example.neryva.core.designsystem.theme.ActionBlue
+import com.example.neryva.core.designsystem.theme.PrimaryText
+import com.example.neryva.core.designsystem.theme.SecondaryText
 import com.example.neryva.core.model.MarineSpecies
 import com.example.neryva.feature.explore.R
 
@@ -97,19 +105,23 @@ fun SearchScreen(
                 )
             }
             items(filtered) { item ->
-                NeryvaSearchResultItem(
-                    image = painterResource(
-                        when (item.id) {
-                            "green-turtle" -> R.drawable.ocean_background3
-                            "oceanic-manta-ray" -> R.drawable.ocean_background5
-                            else -> R.drawable.ocean_background4
-                        }
-                    ),
-                    imageDescription = item.commonName,
-                    title = item.commonName,
-                    subtitle = item.scientificName,
-                    onClick = { onSpeciesClick(item) }
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onSpeciesClick(item) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SpeciesVisual(
+                        item.id,
+                        null,
+                        Modifier.size(width = 104.dp, height = 78.dp).clip(RoundedCornerShape(topEnd = 24.dp))
+                    )
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(item.commonName, color = PrimaryText, style = MaterialTheme.typography.titleLarge)
+                        Text(item.scientificName, color = SecondaryText, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         }
     }

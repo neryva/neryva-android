@@ -68,7 +68,7 @@ fun AboutNeryvaScreen(
                     .clip(RoundedCornerShape(18.dp))
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ocean_background),
+                    painter = painterResource(R.drawable.dive_whale),
                     contentDescription = "Sobre o projeto Neryva",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.neryva.core.designsystem.component.NeryvaBrandWaves
 import com.example.neryva.core.designsystem.component.NeryvaButton
+import com.example.neryva.core.designsystem.component.NeryvaIntroButtonBrush
 import com.example.neryva.feature.explore.R
 
 @Composable
@@ -96,6 +97,7 @@ fun WelcomeScreen(
                 label = "Iniciar jornada",
                 onClick = onStartClick,
                 modifier = Modifier.fillMaxWidth(),
+                background = NeryvaIntroButtonBrush,
                 trailingContent = {
                     Text(
                         text = "→",

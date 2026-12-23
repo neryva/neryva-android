@@ -50,8 +50,8 @@ fun CompareScreen(onBackClick: () -> Unit) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
-                CompareCard("Atlas", "Atlântico Norte", R.drawable.ocean_background4, Modifier.weight(1f))
-                CompareCard("Iris", "Baía da Baleia", R.drawable.ocean_background2, Modifier.weight(1f))
+                CompareCard("Atlas", "Atlântico Norte", R.drawable.dive_whale_shark, Modifier.weight(1f))
+                CompareCard("Iris", "Baía da Baleia", R.drawable.dive_whale, Modifier.weight(1f))
             }
         }
         item {

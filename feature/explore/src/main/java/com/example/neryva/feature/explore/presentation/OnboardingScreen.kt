@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.neryva.core.designsystem.component.NeryvaBrandWaves
 import com.example.neryva.core.designsystem.component.NeryvaButton
+import com.example.neryva.core.designsystem.component.NeryvaIntroButtonBrush
 import com.example.neryva.feature.explore.R
 
 private data class OnboardingContent(
@@ -168,6 +169,7 @@ fun OnboardingScreen(
                 label = content.buttonLabel,
                 onClick = onNextClick,
                 modifier = Modifier.fillMaxWidth(),
+                background = NeryvaIntroButtonBrush,
                 trailingContent = {
                     Text(
                         text = "→",

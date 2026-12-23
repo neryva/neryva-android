@@ -1,5 +1,6 @@
 package com.example.neryva.feature.explore
 
+import android.net.Uri
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
@@ -41,6 +42,7 @@ import com.example.neryva.feature.explore.presentation.SpeciesAboutScreen
 import com.example.neryva.feature.explore.presentation.TrackingScreen
 import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
+import com.example.neryva.feature.explore.presentation.WhaleStoryTitle
 
 private const val WelcomeRoute = "welcome"
 private const val OnboardingRoute = "onboarding/{step}"
@@ -50,8 +52,8 @@ private const val ExploreCatalogRoute = "explore/catalog"
 private const val SearchRoute = "search"
 private const val FiltersRoute = "filters"
 private const val GlobalMapRoute = "global-map"
-private const val TrackingRoute = "tracking"
-private const val LocationHistoryRoute = "location-history"
+private const val TrackingRoute = "tracking/{speciesId}"
+private const val LocationHistoryRoute = "location-history/{speciesId}"
 private const val CompareRoute = "compare"
 private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
@@ -65,11 +67,14 @@ private const val NotificationPreferencesRoute = "notification-preferences"
 private const val ScientificSourcesRoute = "scientific-sources"
 private const val AboutNeryvaRoute = "about-neryva"
 
+private val TabRoutes = listOf(ExploreRoute, ExploreCatalogRoute, GlobalMapRoute, FavoritesRoute, ProfileRoute)
+
 @Composable
 fun ExploreFeature() {
     val navController = rememberNavController()
     val viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory)
     val uiState by viewModel.uiState.collectAsState()
+    val onTabSelected: (Int) -> Unit = { navController.navigateBottomRoute(TabRoutes[it]) }
 
     Box(
         modifier = Modifier
@@ -121,11 +126,8 @@ fun ExploreFeature() {
         composable(route = ExploreRoute) {
             ExploreScreen(
                 uiState = uiState,
-                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
-                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
-                onDiscoveriesClick = { navController.navigateBottomRoute(DiscoveriesRoute) },
-                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
-                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) },
+                onTabSelected = onTabSelected,
+                onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
                 onNotificationsClick = { navController.navigate(NotificationsRoute) },
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
@@ -137,16 +139,15 @@ fun ExploreFeature() {
         composable(route = ExploreCatalogRoute) {
             ExploreCatalogScreen(
                 species = uiState.species,
+                favoriteIds = uiState.favoriteIds,
+                onFavoriteToggle = viewModel::toggleFavorite,
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
                 },
                 onSearchClick = { navController.navigate(SearchRoute) },
                 onFiltersClick = { navController.navigate(FiltersRoute) },
-                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
-                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
-                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
-                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
+                onTabSelected = onTabSelected
             )
         }
 
@@ -172,23 +173,30 @@ fun ExploreFeature() {
 
         composable(route = GlobalMapRoute) {
             GlobalMapScreen(
-                onBackClick = { navController.popBackStack() },
-                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
-                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
-                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
-                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
+                onTabSelected = onTabSelected
             )
         }
 
-        composable(route = TrackingRoute) {
+        composable(
+            route = TrackingRoute,
+            arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
+        ) { entry ->
+            val speciesId = entry.arguments?.getString("speciesId").orEmpty()
             TrackingScreen(
+                speciesId = speciesId,
                 onBackClick = { navController.popBackStack() },
-                onHistoryClick = { navController.navigate(LocationHistoryRoute) }
+                onHistoryClick = { navController.navigate("location-history/$speciesId") }
             )
         }
 
-        composable(route = LocationHistoryRoute) {
-            LocationHistoryScreen(onBackClick = { navController.popBackStack() })
+        composable(
+            route = LocationHistoryRoute,
+            arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
+        ) { entry ->
+            LocationHistoryScreen(
+                speciesId = entry.arguments?.getString("speciesId").orEmpty(),
+                onBackClick = { navController.popBackStack() }
+            )
         }
 
         composable(route = CompareRoute) {
@@ -198,27 +206,21 @@ fun ExploreFeature() {
         composable(route = FavoritesRoute) {
             FavoritesScreen(
                 species = uiState.species,
+                favoriteIds = uiState.favoriteIds,
+                onFavoriteToggle = viewModel::toggleFavorite,
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
                 },
-                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
-                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
-                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
-                onDiscoveriesClick = { navController.navigateBottomRoute(DiscoveriesRoute) },
-                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
+                onTabSelected = onTabSelected
             )
         }
 
         composable(route = DiscoveriesRoute) {
             DiscoveriesScreen(
-                onDiscoveryClick = { title -> navController.navigate("discovery/$title") },
+                onDiscoveryClick = { title -> navController.navigate("discovery/${Uri.encode(title)}") },
                 onBackClick = { navController.popBackStack() },
-                onHomeClick = { navController.navigateBottomRoute(ExploreRoute) },
-                onExploreClick = { navController.navigateBottomRoute(ExploreCatalogRoute) },
-                onMapClick = { navController.navigateBottomRoute(GlobalMapRoute) },
-                onFavoritesClick = { navController.navigateBottomRoute(FavoritesRoute) },
-                onProfileClick = { navController.navigateBottomRoute(ProfileRoute) }
+                onTabSelected = onTabSelected
             )
         }
 
@@ -238,9 +240,12 @@ fun ExploreFeature() {
 
         composable(route = ProfileRoute) {
             ProfileScreen(
-                onBackClick = { navController.popBackStack() },
+                species = uiState.species,
+                favoriteCount = uiState.favoriteIds.size,
+                onSpeciesClick = { navController.navigate("species/${it.id}") },
+                onWhaleStoryClick = { navController.navigate("discovery/${Uri.encode(WhaleStoryTitle)}") },
                 onSettingsClick = { navController.navigate(SettingsRoute) },
-                onContinueExploringClick = { navController.navigateBottomRoute(ExploreRoute) }
+                onTabSelected = onTabSelected
             )
         }
 
@@ -276,7 +281,7 @@ fun ExploreFeature() {
                 arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
             ) { entry ->
                 val speciesId = entry.arguments?.getString("speciesId")
-                val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
+                val species = uiState.species.find { it.id == speciesId }
                 if (species == null) {
                     Text("Espécie não encontrada.")
                 } else {
@@ -289,16 +294,18 @@ fun ExploreFeature() {
                 arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
             ) { entry ->
                 val speciesId = entry.arguments?.getString("speciesId")
-                val species = uiState.selectedSpecies?.takeIf { it.id == speciesId }
+                val species = uiState.species.find { it.id == speciesId }
 
                 if (species == null) {
                     Text("Esp\u00e9cie n\u00e3o encontrada.")
                 } else {
                     NewAnimalDetailsScreen(
                         species = species,
+                        favorite = species.id in uiState.favoriteIds,
+                        onFavoriteToggle = { viewModel.toggleFavorite(species.id) },
                         onBackClick = { navController.popBackStack() },
-                        onTrackingClick = { navController.navigate(TrackingRoute) },
-                        onDiscoveriesClick = { navController.navigate("species-about/${species.id}") }
+                        onTrackingClick = { navController.navigate("tracking/${species.id}") },
+                        onAboutClick = { navController.navigate("species-about/${species.id}") }
                     )
                 }
             }

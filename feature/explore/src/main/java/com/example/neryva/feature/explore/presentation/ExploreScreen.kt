@@ -1,325 +1,242 @@
 package com.example.neryva.feature.explore.presentation
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.neryva.core.designsystem.component.NeryvaBottomNavigation
-import com.example.neryva.core.designsystem.component.NeryvaDiscoveryCard
-import com.example.neryva.core.designsystem.component.NeryvaFilterChip
+import com.example.neryva.core.designsystem.component.NeryvaButton
 import com.example.neryva.core.designsystem.component.NeryvaIconButton
-import com.example.neryva.core.designsystem.component.NeryvaNavigationItem
 import com.example.neryva.core.designsystem.theme.Abyss
-import com.example.neryva.core.designsystem.theme.ActionBlue
-import com.example.neryva.core.designsystem.theme.ElevatedSurface
+import com.example.neryva.core.designsystem.theme.Coral
+import com.example.neryva.core.designsystem.theme.PrimaryText
 import com.example.neryva.core.model.MarineSpecies
 import com.example.neryva.feature.explore.R
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+private class DiveStop(
+    val depth: Int,
+    val title: String,
+    val text: String,
+    val action: String,
+    val image: Int,
+    val video: Int? = null
+)
+
+private val DiveStops = listOf(
+    DiveStop(0, "Respire fundo.\nVamos descer.", "Deslize para cima e mergulhe. Toque na água para soltar bolhas.", "Ver todas as espécies", R.drawable.dive_whale),
+    DiveStop(12, "Uma sombra\npassa por cima.", "O maior peixe do mundo se alimenta de alguns dos menores seres do mar.", "Conhecer o tubarão-baleia", R.drawable.poster_shark, R.raw.video_2),
+    DiveStop(40, "Mil peixes,\num só corpo.", "No cardume, cada um reage ao vizinho, e o grupo inteiro muda de direção.", "Seguir as rotas no mapa", R.drawable.poster_shoal, R.raw.video_3),
+    DiveStop(90, "O fundo\ntambém caminha.", "Entre pedras e areia, as antenas da lagosta chegam antes dela.", "Ler as descobertas", R.drawable.poster_lobster, R.raw.video_1),
+    DiveStop(200, "Aqui a luz\nquase acaba.", "Por volta dos 200 metros começa a zona de penumbra do oceano.", "Voltar à superfície", R.drawable.poster_jelly, R.raw.video_4)
+)
 
 @Composable
 fun ExploreScreen(
     uiState: ExploreUiState,
     onSpeciesClick: (MarineSpecies) -> Unit,
-    onExploreClick: () -> Unit = {},
-    onMapClick: () -> Unit = {},
-    onDiscoveriesClick: () -> Unit = {},
-    onFavoritesClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {},
-    onNotificationsClick: () -> Unit = {}
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Abyss)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
-        when {
-            uiState.isLoading -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-
-            uiState.errorMessage != null -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = uiState.errorMessage)
-            }
-
-            else -> HomeContent(
-                species = uiState.species,
-                onSpeciesClick = onSpeciesClick,
-                onExploreClick = onExploreClick,
-                onMapClick = onMapClick,
-                onDiscoveriesClick = onDiscoveriesClick,
-                onFavoritesClick = onFavoritesClick,
-                onProfileClick = onProfileClick,
-                onNotificationsClick = onNotificationsClick
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeContent(
-    species: List<MarineSpecies>,
-    onSpeciesClick: (MarineSpecies) -> Unit,
-    onExploreClick: () -> Unit,
-    onMapClick: () -> Unit,
+    onTabSelected: (Int) -> Unit,
     onDiscoveriesClick: () -> Unit,
-    onFavoritesClick: () -> Unit,
-    onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit
 ) {
-    var selectedFilter by remember { mutableIntStateOf(0) }
-    var selectedNavigation by remember { mutableIntStateOf(0) }
-    val filters = listOf("Todos", "Tubarões", "Baleias", "Tartarugas")
-
-    Box(modifier = Modifier.fillMaxSize()) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.logo),
-                    contentDescription = "Neryva",
-                    modifier = Modifier.size(38.dp),
-                    contentScale = ContentScale.Fit
-                )
-                Text(
-                    text = "NERYVA",
-                    color = Color(0xFFF5FBFF),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                    modifier = Modifier.padding(start = 10.dp)
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                NeryvaIconButton(
-                    contentDescription = "Notificações",
-                    onClick = onNotificationsClick,
-                    size = 42.dp
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_notifications),
-                        contentDescription = null,
-                        tint = ActionBlue,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+    if (uiState.isLoading || uiState.errorMessage != null) {
+        Box(Modifier.fillMaxSize().background(Abyss), contentAlignment = Alignment.Center) {
+            if (uiState.errorMessage != null) {
+                Text(uiState.errorMessage, color = PrimaryText)
+            } else {
+                CircularProgressIndicator(color = Coral)
             }
         }
-
-        item {
-            Column(modifier = Modifier.padding(top = 22.dp)) {
-                Text(
-                    text = "BEM-VINDO AO NERYVA",
-                    color = ActionBlue,
-                    style = MaterialTheme.typography.labelMedium,
-                    letterSpacing = 1.3.sp
-                )
-                Text(
-                    text = "Descubra o que acontece\nsob a superfície.",
-                    color = Color(0xFFF5FBFF),
-                    fontSize = 29.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
-            }
-        }
-
-        item {
-            val featured = species.firstOrNull()
-            NeryvaDiscoveryCard(
-                image = painterResource(R.drawable.ocean_background2),
-                imageDescription = "Exploração marinha",
-                category = "EXPLORAÇÃO MARINHA",
-                duration = "",
-                title = "Explore o oceano",
-                onClick = { featured?.let(onSpeciesClick) },
-                height = 184.dp
-            )
-        }
-
-        item {
-            Text(
-                text = "Animais em destaque",
-                color = Color(0xFFF5FBFF),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 10.dp)
-            )
-        }
-
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(filters.indices.toList()) { index ->
-                    NeryvaFilterChip(
-                        label = filters[index],
-                        selected = selectedFilter == index,
-                        onClick = { selectedFilter = index }
-                    )
-                }
-            }
-        }
-
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(species.take(3)) { item ->
-                    Box(
-                        modifier = Modifier
-                            .width(188.dp)
-                            .height(196.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable(role = Role.Button, onClick = { onSpeciesClick(item) })
-                    ) {
-                        Image(
-                            painter = painterResource(
-                                when (item.id) {
-                                    "whale-shark" -> R.drawable.ocean_background4
-                                    "green-turtle" -> R.drawable.ocean_background3
-                                    else -> R.drawable.ocean_background5
-                                }
-                            ),
-                            contentDescription = item.commonName,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .height(74.dp)
-                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07111E))))
-                        )
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(10.dp)
-                        ) {
-                            Text(item.commonName, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text(item.conservationStatus, color = ActionBlue, fontSize = 11.sp)
-                        }
-                    }
-                }
-            }
-        }
-
-        item { MenuLink("Mapa oceânico", "Veja as rotas registradas", R.drawable.ic_map, onMapClick) }
-        item { MenuLink("Descobertas científicas", "Conheça as histórias do oceano", R.drawable.ic_book, onDiscoveriesClick) }
+        return
     }
 
-    NeryvaBottomNavigation(
-        items = listOf(
-            NeryvaNavigationItem("Início") { selected -> Icon(painterResource(R.drawable.ic_home), null, tint = if (selected) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-            NeryvaNavigationItem("Explorar") { selected -> Icon(painterResource(R.drawable.ic_explore), null, tint = if (selected) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-            NeryvaNavigationItem("Mapa") { selected -> Icon(painterResource(R.drawable.ic_map), null, tint = if (selected) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-            NeryvaNavigationItem("Favoritos") { selected -> Icon(painterResource(R.drawable.ic_favorite), null, tint = if (selected) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) },
-            NeryvaNavigationItem("Perfil") { selected -> Icon(painterResource(R.drawable.ic_person), null, tint = if (selected) ActionBlue else Color(0xFFA9C3D8), modifier = Modifier.size(21.dp)) }
-        ),
-        selectedIndex = selectedNavigation,
-        onItemSelected = {
-            selectedNavigation = it
-            when (it) {
-                1 -> onExploreClick()
-                2 -> onMapClick()
-                3 -> onFavoritesClick()
-                4 -> onProfileClick()
+    val pager = rememberPagerState { DiveStops.size }
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize().background(Abyss)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            VerticalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1,
+                flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.2f)
+            ) { page ->
+                DivePage(
+                    stop = DiveStops[page],
+                    playing = pager.currentPage == page,
+                    onAction = {
+                        when (page) {
+                            0 -> onTabSelected(1)
+                            1 -> uiState.species.find { it.id == "whale-shark" }?.let(onSpeciesClick)
+                            2 -> onTabSelected(2)
+                            3 -> onDiscoveriesClick()
+                            else -> scope.launch { pager.animateScrollToPage(0) }
+                        }
+                    }
+                )
             }
-        },
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
-    )
+
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(painterResource(R.drawable.logo), null, Modifier.size(38.dp), contentScale = ContentScale.Fit)
+                Text(
+                    "NERYVA",
+                    color = PrimaryText,
+                    style = MaterialTheme.typography.titleLarge,
+                    letterSpacing = 2.sp,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+                Spacer(Modifier.weight(1f))
+                NeryvaIconButton(contentDescription = "Notificações", onClick = onNotificationsClick, size = 48.dp) {
+                    Icon(painterResource(R.drawable.ic_notifications), null, tint = PrimaryText, modifier = Modifier.size(22.dp))
+                }
+            }
+
+            DepthGauge(
+                pager = pager,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 84.dp)
+                    .fillMaxHeight(0.5f)
+            )
+        }
+        ExploreTabBar(selectedIndex = 0, onTabSelected = onTabSelected)
     }
 }
 
 @Composable
-private fun MenuLink(title: String, subtitle: String, iconResource: Int, onClick: () -> Unit) {
+private fun DivePage(stop: DiveStop, playing: Boolean, onAction: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        if (stop.video != null) {
+            LoopingVideo(stop.video, stop.image, Modifier.fillMaxSize(), playing)
+        } else {
+            Image(painterResource(stop.image), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        DepthScrim()
+        BubbleLayer(Modifier.fillMaxSize())
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            Text(stop.title, color = PrimaryText, style = MaterialTheme.typography.headlineLarge)
+            Text(
+                stop.text,
+                color = PrimaryText.copy(alpha = 0.84f),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 10.dp, end = 36.dp)
+            )
+            NeryvaButton(label = stop.action, onClick = onAction, modifier = Modifier.padding(top = 18.dp))
+        }
+    }
+}
+
+@Composable
+private fun DepthGauge(pager: PagerState, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val last = DiveStops.lastIndex
+    val position = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, last.toFloat())
+    val lower = position.toInt().coerceAtMost(last - 1)
+    val depth = DiveStops[lower].depth +
+        (DiveStops[lower + 1].depth - DiveStops[lower].depth) * (position - lower)
+
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(62.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(ElevatedSurface.copy(alpha = 0.45f))
-            .border(1.dp, Color(0x33263A54), RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Profundidade"
+            stateDescription = "${depth.roundToInt()} metros"
+            progressBarRangeInfo = ProgressBarRangeInfo(position, 0f..last.toFloat(), last - 1)
+            setProgress { target ->
+                scope.launch { pager.scrollToPage(target.roundToInt().coerceIn(0, last)) }
+                true
+            }
+        }
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF12384C)),
-            contentAlignment = Alignment.Center
+        Text(
+            "${depth.roundToInt()} m",
+            color = PrimaryText,
+            style = MaterialTheme.typography.headlineLarge.copy(shadow = Shadow(Abyss, blurRadius = 24f)),
+            modifier = Modifier.padding(end = 4.dp)
+        )
+        Canvas(
+            Modifier
+                .width(48.dp)
+                .fillMaxHeight()
+                .pointerInput(Unit) {
+                    detectTapGestures { tap ->
+                        val page = (tap.y / size.height * last).roundToInt().coerceIn(0, last)
+                        scope.launch { pager.animateScrollToPage(page) }
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragEnd = { scope.launch { pager.animateScrollToPage(pager.currentPage) } }
+                    ) { change, _ ->
+                        change.consume()
+                        val target = (change.position.y / size.height * last).coerceIn(0f, last.toFloat())
+                        val page = target.roundToInt()
+                        scope.launch { pager.scrollToPage(page, (target - page).coerceIn(-0.5f, 0.5f)) }
+                    }
+                }
         ) {
-            Icon(
-                painter = painterResource(iconResource),
-                contentDescription = null,
-                tint = ActionBlue,
-                modifier = Modifier.size(20.dp)
+            val steps = last * 8
+            repeat(steps + 1) { tick ->
+                val y = size.height * tick / steps
+                val major = tick % 8 == 0
+                drawLine(
+                    PrimaryText.copy(alpha = if (major) 0.95f else 0.45f),
+                    Offset(size.width - (if (major) 22.dp else 11.dp).toPx(), y),
+                    Offset(size.width, y),
+                    (if (major) 2.dp else 1.dp).toPx()
+                )
+            }
+            val y = size.height * position / last
+            drawLine(Coral, Offset(size.width - 28.dp.toPx(), y), Offset(size.width, y), 3.dp.toPx())
+            drawPath(
+                Path().apply {
+                    moveTo(size.width - 27.dp.toPx(), y)
+                    lineTo(size.width - 38.dp.toPx(), y - 7.dp.toPx())
+                    lineTo(size.width - 38.dp.toPx(), y + 7.dp.toPx())
+                    close()
+                },
+                Coral
             )
         }
-        Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(title, color = Color(0xFFF5FBFF), fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color(0xFFA9C3D8), fontSize = 12.sp)
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = Color(0xFFB7C9D8),
-            modifier = Modifier.size(22.dp)
-        )
     }
 }
