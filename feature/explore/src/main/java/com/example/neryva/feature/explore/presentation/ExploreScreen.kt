@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,7 @@ import com.example.neryva.feature.explore.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private class DiveStop(
+internal class DiveStop(
     val depth: Int,
     val title: String,
     val text: String,
@@ -61,10 +62,10 @@ private class DiveStop(
     val video: Int? = null
 )
 
-private val DiveStops = listOf(
+internal val DiveStops = listOf(
     DiveStop(0, "Respire fundo.\nVamos descer.", "Deslize para cima e mergulhe. Toque na água para soltar bolhas.", "Ver todas as espécies", R.drawable.dive_whale),
     DiveStop(12, "Uma sombra\npassa por cima.", "O maior peixe do mundo se alimenta de alguns dos menores seres do mar.", "Conhecer o tubarão-baleia", R.drawable.poster_shark, R.raw.video_2),
-    DiveStop(40, "Mil peixes,\num só corpo.", "No cardume, cada um reage ao vizinho, e o grupo inteiro muda de direção.", "Seguir as rotas no mapa", R.drawable.poster_shoal, R.raw.video_3),
+    DiveStop(40, "Mil peixes,\num só corpo.", "No cardume, cada um reage ao vizinho, e o grupo inteiro muda de direção.", "Ver os animais no mapa", R.drawable.poster_shoal, R.raw.video_3),
     DiveStop(90, "O fundo\ntambém caminha.", "Entre pedras e areia, as antenas da lagosta chegam antes dela.", "Ler as descobertas", R.drawable.poster_lobster, R.raw.video_1),
     DiveStop(200, "Aqui a luz\nquase acaba.", "Por volta dos 200 metros começa a zona de penumbra do oceano.", "Voltar à superfície", R.drawable.poster_jelly, R.raw.video_4)
 )
@@ -75,7 +76,8 @@ fun ExploreScreen(
     onSpeciesClick: (MarineSpecies) -> Unit,
     onTabSelected: (Int) -> Unit,
     onDiscoveriesClick: () -> Unit,
-    onNotificationsClick: () -> Unit
+    onNotificationsClick: () -> Unit,
+    onDepthReached: (Int) -> Unit
 ) {
     if (uiState.isLoading || uiState.errorMessage != null) {
         Box(Modifier.fillMaxSize().background(Abyss), contentAlignment = Alignment.Center) {
@@ -90,6 +92,8 @@ fun ExploreScreen(
 
     val pager = rememberPagerState { DiveStops.size }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(pager.settledPage) { onDepthReached(DiveStops[pager.settledPage].depth) }
 
     Column(Modifier.fillMaxSize().background(Abyss)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {

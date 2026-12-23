@@ -59,7 +59,7 @@ fun AboutNeryvaScreen(onBackClick: () -> Unit, onScientificSourcesClick: () -> U
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     FactRow("Tipo", "Projeto conceitual de educação oceânica")
                     FactRow("Tecnologia", "Android nativo, com Kotlin e Jetpack Compose")
-                    FactRow("Mapas", "Desenhados no app, com rotas simuladas")
+                    FactRow("Mapas", "Registros reais do OBIS e rotas simuladas")
                     FactRow("Versão", version)
                 }
                 SettingsDivider()

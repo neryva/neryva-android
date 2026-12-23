@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.feature.explore.data.ObisRepository
 import com.example.neryva.feature.explore.presentation.AccessibilityScreen
 import com.example.neryva.feature.explore.presentation.AppSettings
 import com.example.neryva.feature.explore.presentation.AppSettingsStore
@@ -34,6 +37,7 @@ import com.example.neryva.feature.explore.presentation.ExploreViewModel
 import com.example.neryva.feature.explore.presentation.FavoritesScreen
 import com.example.neryva.feature.explore.presentation.FiltersScreen
 import com.example.neryva.feature.explore.presentation.GlobalMapScreen
+import com.example.neryva.feature.explore.presentation.IrisId
 import com.example.neryva.feature.explore.presentation.LanguageScreen
 import com.example.neryva.feature.explore.presentation.LocalAppSettings
 import com.example.neryva.feature.explore.presentation.LocationHistoryScreen
@@ -41,6 +45,8 @@ import com.example.neryva.feature.explore.presentation.NotificationPreferencesSc
 import com.example.neryva.feature.explore.presentation.NotificationsScreen
 import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
 import com.example.neryva.feature.explore.presentation.SearchScreen
+import com.example.neryva.feature.explore.presentation.OceanSpeciesScreen
+import com.example.neryva.feature.explore.presentation.OceanViewModel
 import com.example.neryva.feature.explore.presentation.OnboardingScreen
 import com.example.neryva.feature.explore.presentation.AboutNeryvaScreen
 import com.example.neryva.feature.explore.presentation.ProfileScreen
@@ -52,6 +58,7 @@ import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
 import com.example.neryva.feature.explore.presentation.WhaleStoryTitle
 import com.example.neryva.feature.explore.presentation.rememberAppSettingsStore
+import com.example.neryva.feature.explore.presentation.rememberDiveLogStore
 
 private const val WelcomeRoute = "welcome"
 private const val OnboardingRoute = "onboarding/{step}"
@@ -61,6 +68,7 @@ private const val ExploreCatalogRoute = "explore/catalog"
 private const val SearchRoute = "search"
 private const val FiltersRoute = "filters"
 private const val GlobalMapRoute = "global-map"
+private const val OceanSpeciesRoute = "global-map/species"
 private const val TrackingRoute = "tracking/{speciesId}"
 private const val LocationHistoryRoute = "location-history/{speciesId}"
 private const val CompareRoute = "compare"
@@ -94,8 +102,11 @@ fun ExploreFeature() {
 @Composable
 private fun ExploreNavigation(store: AppSettingsStore) {
     val navController = rememberNavController()
+    val diveLog = rememberDiveLogStore()
     val viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory)
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current.applicationContext
+    val ocean: OceanViewModel = viewModel { OceanViewModel(ObisRepository(context)) }
     val onTabSelected: (Int) -> Unit = { navController.navigateBottomRoute(TabRoutes[it]) }
 
     Box(
@@ -151,6 +162,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 onTabSelected = onTabSelected,
                 onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
                 onNotificationsClick = { navController.navigate(NotificationsRoute) },
+                onDepthReached = diveLog::reach,
                 onSpeciesClick = { species ->
                     viewModel.selectSpecies(species.id)
                     navController.navigate("species/${species.id}")
@@ -194,8 +206,34 @@ private fun ExploreNavigation(store: AppSettingsStore) {
         }
 
         composable(route = GlobalMapRoute) {
+            val state by ocean.map.collectAsState()
             GlobalMapScreen(
+                state = state,
+                onStart = ocean::start,
+                onGroupClick = ocean::selectGroup,
+                onSpeciesClick = ocean::selectSpecies,
+                onClearSpecies = ocean::clearSpecies,
+                onPlaceClick = ocean::openPlace,
+                onPlaceClose = ocean::closePlace,
+                onChooseClick = { navController.navigate(OceanSpeciesRoute) },
+                onRetry = ocean::loadMap,
                 onTabSelected = onTabSelected
+            )
+        }
+
+        composable(route = OceanSpeciesRoute) {
+            val mapState by ocean.map.collectAsState()
+            val state by ocean.list.collectAsState()
+            OceanSpeciesScreen(
+                group = mapState.group,
+                state = state,
+                onQueryChange = ocean::search,
+                onLoadMore = ocean::loadMore,
+                onSpeciesClick = {
+                    ocean.selectSpecies(it)
+                    navController.popBackStack()
+                },
+                onBackClick = { navController.popBackStack() }
             )
         }
 
@@ -251,8 +289,10 @@ private fun ExploreNavigation(store: AppSettingsStore) {
             route = DiscoveryDetailsRoute,
             arguments = listOf(navArgument("title") { type = NavType.StringType })
         ) { entry ->
+            val title = entry.arguments?.getString("title") ?: "Descoberta"
+            LaunchedEffect(title) { if (title == WhaleStoryTitle) diveLog.meet(IrisId) }
             DiscoveryDetailsScreen(
-                title = entry.arguments?.getString("title") ?: "Descoberta",
+                title = title,
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -275,8 +315,11 @@ private fun ExploreNavigation(store: AppSettingsStore) {
             ProfileScreen(
                 species = uiState.species,
                 favoriteCount = uiState.favoriteIds.size,
+                metIds = diveLog.metIds,
+                maxDepth = diveLog.maxDepth,
                 onSpeciesClick = { navController.navigate("species/${it.id}") },
                 onWhaleStoryClick = { navController.navigate("discovery/${Uri.encode(WhaleStoryTitle)}") },
+                onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
                 onSettingsClick = { navController.navigate(SettingsRoute) },
                 onTabSelected = onTabSelected
             )
@@ -348,6 +391,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 if (species == null) {
                     Text("Esp\u00e9cie n\u00e3o encontrada.")
                 } else {
+                    LaunchedEffect(species.id) { diveLog.meet(species.id) }
                     NewAnimalDetailsScreen(
                         species = species,
                         favorite = species.id in uiState.favoriteIds,

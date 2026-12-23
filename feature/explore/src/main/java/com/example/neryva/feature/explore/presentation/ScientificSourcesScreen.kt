@@ -7,6 +7,12 @@ import androidx.core.net.toUri
 
 private class Source(val title: String, val description: String, val url: String)
 
+private val MapSources = listOf(
+    Source("OBIS", "Registros de animais marinhos, enviados por instituições do mundo todo", "https://obis.org/"),
+    Source("Wikidata", "Parte dos nomes em português", "https://www.wikidata.org/"),
+    Source("Natural Earth", "Contorno dos continentes", "https://www.naturalearthdata.com/")
+)
+
 private val Institutions = listOf(
     Source("NOAA Fisheries", "Agência dos Estados Unidos para a vida marinha", "https://www.fisheries.noaa.gov/"),
     Source("Lista Vermelha da IUCN", "Estado de conservação das espécies", "https://www.iucnredlist.org/")
@@ -26,9 +32,17 @@ private val SpeciesPages = listOf(
 fun ScientificSourcesScreen(onBackClick: () -> Unit) {
     SettingsPage("Fontes científicas", "O que é referência e o que é simulação.", onBackClick) {
         item {
+            SettingsSection("O que é real")
+            SettingsParagraph(
+                "O Mapa mostra registros do OBIS, o sistema da UNESCO que reúne observações de vida marinha. " +
+                    "São dados históricos, não posições ao vivo."
+            )
+            SourceLinks(MapSources)
+        }
+        item {
             SettingsSection("O que é simulado")
             SettingsParagraph(
-                "Posições, rotas, datas e distâncias foram criadas para demonstrar o app. " +
+                "No Rastreamento, no Histórico e nos Favoritos, posições, rotas, datas e distâncias foram criadas para demonstrar o app. " +
                     "Atlas, Maré e Íris são personagens, não animais monitorados."
             )
         }
@@ -43,7 +57,8 @@ fun ScientificSourcesScreen(onBackClick: () -> Unit) {
         item {
             SettingsSection("Limites dos dados")
             SettingsParagraph(
-                "Mesmo registros reais têm lacunas e mostram onde o animal esteve, não onde ele está agora."
+                "Registros mostram onde o animal foi visto, não onde ele está agora. " +
+                    "Áreas mais claras também podem ter sido mais pesquisadas, e áreas vazias podem só não ter sido estudadas."
             )
         }
     }
