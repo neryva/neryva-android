@@ -34,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -299,44 +298,5 @@ private fun dpPerMeter(meters: List<Float>, available: Dp): Dp {
         val next = small + large.filter { unit * meters[it] < MinimumTouch }
         if (next == small) return unit
         small = next
-    }
-}
-@Composable
-internal fun SpeciesPoster(
-    species: MarineSpecies,
-    favorite: Boolean,
-    onFavoriteToggle: () -> Unit,
-    onClick: () -> Unit
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(320.dp)
-            .clip(PosterShape)
-            .clickable(role = Role.Button, onClick = onClick)
-    ) {
-        SpeciesVisual(species.id, null, Modifier.fillMaxSize())
-        DepthScrim()
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 12.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(species.commonName, color = PrimaryText, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    species.scientificName,
-                    color = PrimaryText.copy(alpha = 0.8f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontStyle = FontStyle.Italic
-                )
-                Text(
-                    species.conservationStatus,
-                    color = Coral,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            FavoriteButton(favorite, species.commonName, onFavoriteToggle)
-        }
     }
 }
