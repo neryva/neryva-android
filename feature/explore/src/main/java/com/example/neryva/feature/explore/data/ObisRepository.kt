@@ -3,27 +3,43 @@ package com.example.neryva.feature.explore.data
 import android.content.Context
 import android.net.Uri
 import android.util.JsonReader
+import androidx.compose.ui.geometry.Offset
 import com.example.neryva.feature.explore.R
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
 import java.text.Normalizer
-import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONException
 import org.json.JSONObject
 
 /** [name] is the Portuguese name when one is known. [records] is null when the source does not report it. */
 internal data class OceanSpecies(val id: Int, val scientificName: String, val name: String?, val records: Long?)
 
+/** [conservation] is the IUCN code (VU, EN, CR), present only for threatened species. */
+internal data class OceanTaxon(val species: OceanSpecies, val family: String?, val conservation: String?)
+
 internal data class OceanStats(val records: Long, val species: Int, val firstYear: Int?, val lastYear: Int?)
 
 /** World grid of record counts, row by row from the north-west corner. */
 internal class RecordGrid(val counts: IntArray) {
+    /** Up to [limit] places with many records, far from each other. Points are (longitude, latitude). */
+    fun hotspots(limit: Int = 5): List<Offset> {
+        val busiest = counts.indices.filter { counts[it] > 0 }.sortedByDescending { counts[it] }
+        val minimum = (busiest.firstOrNull()?.let(counts::get) ?: 0) * 0.02
+        val found = mutableListOf<Offset>()
+        for (index in busiest) {
+            if (found.size == limit || counts[index] < minimum) break
+            val point = Offset(
+                (-180 + (index % Columns + 0.5) * CellDegrees).toFloat(),
+                (90 - (index / Columns + 0.5) * CellDegrees).toFloat()
+            )
+            // Records without coordinates are often stored at 0, 0.
+            if (abs(point.x) + abs(point.y) > 12 && found.all { (it - point).getDistance() > 20 }) found += point
+        }
+        return found
+    }
+
     companion object {
         const val Columns = 256
         const val Rows = 128
@@ -33,7 +49,7 @@ internal class RecordGrid(val counts: IntArray) {
 
 /** Reads animal records from OBIS (https://obis.org). Responses stay on disk, so visited maps open offline. */
 internal class ObisRepository(private val context: Context) {
-    private val cache = File(context.cacheDir, "obis")
+    private val cache = HttpCache(File(context.cacheDir, "obis"), "https://api.obis.org/v3/")
 
     private val portugueseNames: Map<Int, Pair<String, String>> by lazy {
         context.resources.openRawResource(R.raw.animal_names_pt).bufferedReader().useLines { lines ->
@@ -41,9 +57,9 @@ internal class ObisRepository(private val context: Context) {
         }
     }
 
-    suspend fun grid(taxon: String): RecordGrid = load("occurrence/grid/3?$taxon", ::parseGrid)
+    suspend fun grid(taxon: String): RecordGrid = cache.load("occurrence/grid/3?$taxon", ::parseGrid)
 
-    suspend fun stats(taxon: String): OceanStats = load("statistics?$taxon") { input ->
+    suspend fun stats(taxon: String): OceanStats = cache.load("statistics?$taxon") { input ->
         val json = JSONObject(input.bufferedReader().readText())
         val years = json.optJSONArray("yearrange")
         OceanStats(
@@ -56,7 +72,7 @@ internal class ObisRepository(private val context: Context) {
 
     /** Pages hold taxa of any rank, so a page can return fewer species than [PageSize]; null means the end. */
     suspend fun speciesPage(taxon: String, page: Int): List<OceanSpecies>? =
-        load("checklist?$taxon&skip=${page * PageSize}&size=$PageSize", ::parseChecklist)
+        cache.load("checklist?$taxon&skip=${page * PageSize}&size=$PageSize", ::parseChecklist)
 
     suspend fun speciesNear(taxon: String, longitude: Int, latitude: Int): List<OceanSpecies> {
         val west = (longitude - 2).coerceAtLeast(-180)
@@ -64,7 +80,7 @@ internal class ObisRepository(private val context: Context) {
         val south = (latitude - 2).coerceAtLeast(-90)
         val north = (latitude + 2).coerceAtMost(90)
         val area = "POLYGON(($west $south,$east $south,$east $north,$west $north,$west $south))"
-        return load("checklist?$taxon&geometry=${Uri.encode(area)}&size=60", ::parseChecklist).orEmpty()
+        return cache.load("checklist?$taxon&geometry=${Uri.encode(area)}&size=60", ::parseChecklist).orEmpty()
     }
 
     suspend fun searchPortuguese(query: String): List<OceanSpecies> = withContext(Dispatchers.IO) {
@@ -75,7 +91,7 @@ internal class ObisRepository(private val context: Context) {
     }
 
     suspend fun searchScientific(query: String): List<OceanSpecies> =
-        load("taxon/complete/${Uri.encode(query.trim())}") { input ->
+        cache.load("taxon/complete/${Uri.encode(query.trim())}") { input ->
             val results = org.json.JSONArray(input.bufferedReader().readText())
             (0 until results.length()).map(results::getJSONObject)
                 .filter {
@@ -84,6 +100,15 @@ internal class ObisRepository(private val context: Context) {
                 }
                 .map { species(it.getInt("id"), it.getString("scientificName"), null) }
         }
+
+    suspend fun taxon(id: Int): OceanTaxon = cache.load("taxon/$id") { input ->
+        val json = JSONObject(input.bufferedReader().readText()).getJSONArray("results").getJSONObject(0)
+        OceanTaxon(
+            species = species(id, json.getString("scientificName"), null),
+            family = json.optString("family").ifBlank { null },
+            conservation = json.optString("category").ifBlank { null }
+        )
+    }
 
     private fun species(id: Int, scientificName: String, records: Long?) =
         OceanSpecies(id, scientificName, portugueseNames[id]?.second, records)
@@ -145,55 +170,10 @@ internal class ObisRepository(private val context: Context) {
         endObject()
     }
 
-    private suspend fun <T> load(path: String, parse: (InputStream) -> T): T = withContext(Dispatchers.IO) {
-        val file = File(cache, path.sha256())
-        val fresh = System.currentTimeMillis() - file.lastModified() < CacheMillis
-        if (!file.exists() || !fresh) {
-            try {
-                download(path, file)
-            } catch (error: IOException) {
-                if (!file.exists()) throw error
-            }
-        }
-        try {
-            file.inputStream().use(parse)
-        } catch (error: JSONException) {
-            file.delete()
-            throw IOException("Unexpected OBIS response", error)
-        } catch (error: IllegalStateException) {
-            file.delete()
-            throw IOException("Unexpected OBIS response", error)
-        } catch (error: IOException) {
-            file.delete()
-            throw error
-        }
-    }
-
-    private fun download(path: String, target: File) {
-        cache.mkdirs()
-        val partial = File.createTempFile("download", null, cache)
-        val connection = URL("https://api.obis.org/v3/$path").openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 60_000
-            connection.setRequestProperty("User-Agent", "Neryva-Android")
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${connection.responseCode}")
-            connection.inputStream.use { input -> partial.outputStream().use(input::copyTo) }
-            if (!partial.renameTo(target)) throw IOException("Could not store the response")
-        } finally {
-            connection.disconnect()
-            partial.delete()
-        }
-    }
-
-    private fun String.sha256() = MessageDigest.getInstance("SHA-256").digest(toByteArray())
-        .joinToString("") { "%02x".format(it) }
-
     private fun String.plain() = Normalizer.normalize(trim().lowercase(), Normalizer.Form.NFD)
         .filter { it.isLetterOrDigit() }
 
     companion object {
         const val PageSize = 50
-        private val CacheMillis = TimeUnit.DAYS.toMillis(7)
     }
 }

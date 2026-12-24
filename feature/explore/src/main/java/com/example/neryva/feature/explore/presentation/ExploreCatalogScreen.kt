@@ -1,13 +1,14 @@
 package com.example.neryva.feature.explore.presentation
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,66 +17,68 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.neryva.core.designsystem.component.NeryvaButton
 import com.example.neryva.core.designsystem.component.NeryvaIconButton
 import com.example.neryva.core.designsystem.theme.Abyss
-import com.example.neryva.core.designsystem.theme.BrandCyan
 import com.example.neryva.core.designsystem.theme.Coral
 import com.example.neryva.core.designsystem.theme.PrimaryText
-import com.example.neryva.core.designsystem.theme.SecondaryText
-import com.example.neryva.core.model.MarineSpecies
 import com.example.neryva.feature.explore.R
+import com.example.neryva.feature.explore.data.Animal
+import com.example.neryva.feature.explore.data.conservationLabel
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 internal val PosterShape = RoundedCornerShape(topStart = 6.dp, topEnd = 64.dp, bottomEnd = 6.dp, bottomStart = 6.dp)
 
-private const val DiverMeters = 1.8f
-private val MinimumTouch = 48.dp
-private val LineupGap = 6.dp
+private val StripHeight = 84.dp
 
 @Composable
-fun ExploreCatalogScreen(
-    species: List<MarineSpecies>,
+internal fun ExploreCatalogScreen(
+    animals: List<Animal>,
     favoriteIds: Set<String>,
     onFavoriteToggle: (String) -> Unit,
-    onSpeciesClick: (MarineSpecies) -> Unit,
+    onAnimalClick: (Animal) -> Unit,
     onSearchClick: () -> Unit,
     onFiltersClick: () -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
-    var group by rememberSaveable { mutableStateOf("Todos") }
-    val visible = species.filter { group == "Todos" || speciesProfile(it.id).group == group }
+    var group by rememberSaveable { mutableStateOf(OceanGroup.All) }
+    val visible = remember(animals, group) { animals.filter { group == OceanGroup.All || it.group == group.name } }
     val pager = rememberPagerState { visible.size }
     val scope = rememberCoroutineScope()
 
@@ -89,12 +92,12 @@ fun ExploreCatalogScreen(
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.2f)
             ) { page ->
                 val item = visible[page]
-                SpeciesPage(
-                    species = item,
-                    favorite = item.id in favoriteIds,
+                AnimalPage(
+                    animal = item,
+                    favorite = animalKey(item.id) in favoriteIds,
                     pageOffset = { pager.getOffsetDistanceInPages(page.coerceAtMost(pager.pageCount - 1)) },
-                    onFavoriteToggle = { onFavoriteToggle(item.id) },
-                    onClick = { onSpeciesClick(item) }
+                    onFavoriteToggle = { onFavoriteToggle(animalKey(item.id)) },
+                    onClick = { onAnimalClick(item) }
                 )
             }
 
@@ -125,20 +128,24 @@ fun ExploreCatalogScreen(
                         .padding(horizontal = 10.dp)
                         .selectableGroup()
                 ) {
-                    listOf("Todos", "Peixes", "Répteis", "Raias").forEach { label ->
-                        GroupTab(label, group == label) {
-                            group = label
+                    OceanGroup.entries.forEach { option ->
+                        GroupTab(if (option == OceanGroup.All) "Todos" else option.label, group == option) {
+                            group = option
                             pager.requestScrollToPage(0)
                         }
                     }
                 }
             }
 
-            ScaleLineup(
-                all = species,
-                visible = visible,
-                selectedId = visible.getOrNull(pager.targetPage)?.id,
-                onSelect = { index -> scope.launch { pager.animateScrollToPage(index) } },
+            PhotoStrip(
+                animals = visible,
+                selected = pager.targetPage,
+                onSelect = { index ->
+                    scope.launch {
+                        // Sliding past dozens of pages would load every photo on the way.
+                        if (abs(index - pager.currentPage) > 3) pager.scrollToPage(index) else pager.animateScrollToPage(index)
+                    }
+                },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -147,8 +154,8 @@ fun ExploreCatalogScreen(
 }
 
 @Composable
-private fun SpeciesPage(
-    species: MarineSpecies,
+private fun AnimalPage(
+    animal: Animal,
     favorite: Boolean,
     pageOffset: () -> Float,
     onFavoriteToggle: () -> Unit,
@@ -158,11 +165,11 @@ private fun SpeciesPage(
         Modifier
             .fillMaxSize()
             .clipToBounds()
-            .clickable(role = Role.Button, onClickLabel = "Conhecer ${species.commonName}", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = "Conhecer ${animal.name}", onClick = onClick)
     ) {
-        SpeciesVisual(
-            species.id,
-            null,
+        AnimalBackdrop(
+            animal.id,
+            animal.scientificName,
             Modifier.fillMaxSize().graphicsLayer { translationX = pageOffset() * size.width * 0.35f }
         )
         DepthScrim()
@@ -170,27 +177,24 @@ private fun SpeciesPage(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 16.dp, bottom = LineupHeight + 8.dp)
+                .padding(start = 20.dp, end = 16.dp, bottom = StripHeight + 12.dp)
         ) {
-            Text(species.commonName, color = PrimaryText, style = MaterialTheme.typography.headlineLarge)
-            Row(Modifier.padding(top = 4.dp)) {
+            Text(animal.name.breakable(), color = PrimaryText, style = MaterialTheme.typography.headlineLarge)
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    species.scientificName,
+                    animal.scientificName,
                     color = PrimaryText.copy(alpha = 0.84f),
                     style = MaterialTheme.typography.bodyLarge,
                     fontStyle = FontStyle.Italic
                 )
-                Text(
-                    species.conservationStatus,
-                    color = Coral,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 12.dp)
-                )
+                conservationLabel(animal.conservation)?.let {
+                    Text(it, color = Coral, style = MaterialTheme.typography.bodyLarge)
+                }
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 NeryvaButton("Chegar mais perto", onClick)
                 Box(Modifier.weight(1f))
-                FavoriteButton(favorite, species.commonName, onFavoriteToggle)
+                FavoriteButton(favorite, animal.name, onFavoriteToggle)
             }
         }
     }
@@ -217,86 +221,40 @@ private fun GroupTab(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private val LineupHeight = 132.dp
-
-/** Every species drawn at the same scale beside a diver. Tapping one brings it to the screen. */
+/** Every animal of the group. The one on screen stays in the middle. */
 @Composable
-private fun ScaleLineup(
-    all: List<MarineSpecies>,
-    visible: List<MarineSpecies>,
-    selectedId: String?,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier.fillMaxWidth().height(LineupHeight).padding(horizontal = 20.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val meters = all.map { speciesProfile(it.id).outlineMeters } + DiverMeters
-            val unit = dpPerMeter(meters, maxWidth - LineupGap * (meters.size - 1))
-            Row(
-                Modifier.fillMaxSize().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(LineupGap),
-                verticalAlignment = Alignment.CenterVertically
+private fun PhotoStrip(animals: List<Animal>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val list = rememberLazyListState()
+    LaunchedEffect(animals, selected) {
+        val item = list.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 0
+        list.animateScrollToItem(selected, -(list.layoutInfo.viewportSize.width - item) / 2 + list.layoutInfo.beforeContentPadding)
+    }
+    LazyRow(
+        modifier.fillMaxWidth().height(StripHeight).selectableGroup(),
+        state = list,
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        itemsIndexed(animals, key = { _, item -> item.id }) { index, item ->
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .selectable(selected = index == selected, role = Role.Tab, onClick = { onSelect(index) })
+                    .semantics { contentDescription = item.name },
+                contentAlignment = Alignment.Center
             ) {
-                visible.forEachIndexed { index, item ->
-                    val profile = speciesProfile(item.id)
-                    val selected = item.id == selectedId
-                    LineupFigure(
-                        outline = profile.outline,
-                        width = unit * profile.outlineMeters,
-                        label = "${profile.sizeMeters.toString().removeSuffix(".0").replace('.', ',')} m",
-                        color = if (selected) Coral else SecondaryText,
-                        modifier = Modifier
-                            .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                            .semantics { contentDescription = item.commonName }
-                    )
-                }
-                LineupFigure(
-                    outline = R.drawable.sil_diver,
-                    width = unit * DiverMeters,
-                    label = "1,8 m",
-                    color = BrandCyan,
-                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Mergulhador" }
+                AnimalPhoto(
+                    item.id,
+                    item.scientificName,
+                    SmallPhoto,
+                    Modifier
+                        .size(if (index == selected) 56.dp else 46.dp)
+                        .clip(CircleShape)
+                        .border(if (index == selected) 3.dp else 1.dp, if (index == selected) Coral else PrimaryText.copy(alpha = 0.5f), CircleShape)
                 )
             }
         }
-        Text(
-            "Em escala com um mergulhador (tartaruga: só o casco)",
-            color = PrimaryText.copy(alpha = 0.72f),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-    }
-}
-
-@Composable
-private fun LineupFigure(outline: Int, width: Dp, label: String, color: Color, modifier: Modifier = Modifier) {
-    Column(
-        modifier.width(maxOf(width, MinimumTouch)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Image(
-                painterResource(outline),
-                contentDescription = null,
-                modifier = Modifier.width(width),
-                contentScale = ContentScale.FillWidth,
-                colorFilter = ColorFilter.tint(color)
-            )
-        }
-        Text(label, color = color, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 4.dp))
-    }
-}
-
-/** Largest shared scale that fits [available] while small figures keep a full touch target. */
-private fun dpPerMeter(meters: List<Float>, available: Dp): Dp {
-    var small = emptySet<Int>()
-    while (true) {
-        val large = meters.indices - small
-        if (large.isEmpty()) return MinimumTouch / meters.max()
-        val unit = ((available - MinimumTouch * small.size) / large.sumOf { meters[it].toDouble() }.toFloat()).coerceAtLeast(1.dp)
-        val next = small + large.filter { unit * meters[it] < MinimumTouch }
-        if (next == small) return unit
-        small = next
     }
 }

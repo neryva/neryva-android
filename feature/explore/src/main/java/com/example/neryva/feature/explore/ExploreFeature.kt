@@ -10,22 +10,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.feature.explore.data.AnimalRepository
 import com.example.neryva.feature.explore.data.ObisRepository
+import com.example.neryva.feature.explore.data.OceanSpecies
+import com.example.neryva.feature.explore.presentation.AboutNeryvaScreen
 import com.example.neryva.feature.explore.presentation.AccessibilityScreen
+import com.example.neryva.feature.explore.presentation.AnimalScreen
 import com.example.neryva.feature.explore.presentation.AppSettings
 import com.example.neryva.feature.explore.presentation.AppSettingsStore
 import com.example.neryva.feature.explore.presentation.CompareScreen
@@ -39,26 +44,31 @@ import com.example.neryva.feature.explore.presentation.FiltersScreen
 import com.example.neryva.feature.explore.presentation.GlobalMapScreen
 import com.example.neryva.feature.explore.presentation.IrisId
 import com.example.neryva.feature.explore.presentation.LanguageScreen
+import com.example.neryva.feature.explore.presentation.LocalAnimals
 import com.example.neryva.feature.explore.presentation.LocalAppSettings
 import com.example.neryva.feature.explore.presentation.LocationHistoryScreen
+import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
 import com.example.neryva.feature.explore.presentation.NotificationPreferencesScreen
 import com.example.neryva.feature.explore.presentation.NotificationsScreen
-import com.example.neryva.feature.explore.presentation.NewAnimalDetailsScreen
-import com.example.neryva.feature.explore.presentation.SearchScreen
 import com.example.neryva.feature.explore.presentation.OceanSpeciesScreen
 import com.example.neryva.feature.explore.presentation.OceanViewModel
 import com.example.neryva.feature.explore.presentation.OnboardingScreen
-import com.example.neryva.feature.explore.presentation.AboutNeryvaScreen
 import com.example.neryva.feature.explore.presentation.ProfileScreen
+import com.example.neryva.feature.explore.presentation.SavedAnimal
 import com.example.neryva.feature.explore.presentation.ScientificSourcesScreen
+import com.example.neryva.feature.explore.presentation.SearchScreen
 import com.example.neryva.feature.explore.presentation.SettingsScreen
 import com.example.neryva.feature.explore.presentation.SpeciesAboutScreen
 import com.example.neryva.feature.explore.presentation.TrackingScreen
-import com.example.neryva.feature.explore.presentation.SpeciesDetailsScreen
 import com.example.neryva.feature.explore.presentation.WelcomeScreen
 import com.example.neryva.feature.explore.presentation.WhaleStoryTitle
+import com.example.neryva.feature.explore.presentation.animalId
+import com.example.neryva.feature.explore.presentation.animalKey
+import com.example.neryva.feature.explore.presentation.hasStory
 import com.example.neryva.feature.explore.presentation.rememberAppSettingsStore
 import com.example.neryva.feature.explore.presentation.rememberDiveLogStore
+import com.example.neryva.feature.explore.presentation.toSaved
+import com.example.neryva.feature.explore.presentation.toSpecies
 
 private const val WelcomeRoute = "welcome"
 private const val OnboardingRoute = "onboarding/{step}"
@@ -106,9 +116,29 @@ private fun ExploreNavigation(store: AppSettingsStore) {
     val viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory)
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current.applicationContext
-    val ocean: OceanViewModel = viewModel { OceanViewModel(ObisRepository(context)) }
+    val animals = remember { AnimalRepository(context, ObisRepository(context)) }
+    val collection = remember { animals.catalog.sortedByDescending { hasStory(it.id) } }
+    val ocean: OceanViewModel = viewModel { OceanViewModel(animals.obis) }
     val onTabSelected: (Int) -> Unit = { navController.navigateBottomRoute(TabRoutes[it]) }
+    val findAnimal: (String) -> SavedAnimal? = { key ->
+        animalId(key)?.let { id -> animals.find(id)?.toSaved() ?: diveLog.found[id] }
+    }
+    val openAnimal: (OceanSpecies) -> Unit = { species ->
+        if (!animals.isBundled(species.id) && species.id !in diveLog.found) {
+            diveLog.remember(SavedAnimal(species.id, species.scientificName, species.name))
+        }
+        navController.navigate("species/${animalKey(species.id)}")
+    }
+    val showOnMap: (SavedAnimal) -> Unit = { animal ->
+        ocean.selectSpecies(OceanSpecies(animal.id, animal.scientificName, animal.name, null))
+        // Restoring the tab's saved state could bring back the page the user is leaving.
+        navController.navigate(GlobalMapRoute) {
+            launchSingleTop = true
+            popUpTo(ExploreRoute)
+        }
+    }
 
+    CompositionLocalProvider(LocalAnimals provides animals) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -172,13 +202,10 @@ private fun ExploreNavigation(store: AppSettingsStore) {
 
         composable(route = ExploreCatalogRoute) {
             ExploreCatalogScreen(
-                species = uiState.species,
-                favoriteIds = uiState.favoriteIds,
-                onFavoriteToggle = viewModel::toggleFavorite,
-                onSpeciesClick = { species ->
-                    viewModel.selectSpecies(species.id)
-                    navController.navigate("species/${species.id}")
-                },
+                animals = collection,
+                favoriteIds = diveLog.favoriteIds,
+                onFavoriteToggle = diveLog::toggleFavorite,
+                onAnimalClick = { openAnimal(it.toSpecies()) },
                 onSearchClick = { navController.navigate(SearchRoute) },
                 onFiltersClick = { navController.navigate(FiltersRoute) },
                 onTabSelected = onTabSelected
@@ -186,14 +213,15 @@ private fun ExploreNavigation(store: AppSettingsStore) {
         }
 
         composable(route = SearchRoute) {
+            val search: OceanViewModel = viewModel { OceanViewModel(animals.obis) }
+            val state by search.list.collectAsState()
             SearchScreen(
-                species = uiState.species,
-                onBackClick = { navController.popBackStack() },
-                onSpeciesClick = { species ->
-                    viewModel.selectSpecies(species.id)
-                    navController.navigate("species/${species.id}")
-                },
-                onFiltersClick = { navController.navigate(FiltersRoute) }
+                animals = collection,
+                state = state,
+                onQueryChange = search::search,
+                onSpeciesClick = openAnimal,
+                onFiltersClick = { navController.navigate(FiltersRoute) },
+                onBackClick = { navController.popBackStack() }
             )
         }
 
@@ -216,6 +244,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 onPlaceClick = ocean::openPlace,
                 onPlaceClose = ocean::closePlace,
                 onChooseClick = { navController.navigate(OceanSpeciesRoute) },
+                onAnimalClick = openAnimal,
                 onRetry = ocean::loadMap,
                 onTabSelected = onTabSelected
             )
@@ -265,14 +294,12 @@ private fun ExploreNavigation(store: AppSettingsStore) {
 
         composable(route = FavoritesRoute) {
             FavoritesScreen(
-                species = uiState.species,
-                favoriteIds = uiState.favoriteIds,
-                onFavoriteToggle = viewModel::toggleFavorite,
-                onSpeciesClick = { species ->
-                    viewModel.selectSpecies(species.id)
-                    navController.navigate("species/${species.id}")
-                },
-                onTrackingClick = { navController.navigate("tracking/${it.id}") },
+                favorites = diveLog.favoriteIds.mapNotNull(findAnimal),
+                find = findAnimal,
+                onFavoriteToggle = diveLog::toggleFavorite,
+                onAnimalClick = { navController.navigate("species/${it.key}") },
+                onTrackingClick = { navController.navigate("tracking/${it.key}") },
+                onMapClick = showOnMap,
                 onTabSelected = onTabSelected
             )
         }
@@ -313,11 +340,12 @@ private fun ExploreNavigation(store: AppSettingsStore) {
 
         composable(route = ProfileRoute) {
             ProfileScreen(
-                species = uiState.species,
-                favoriteCount = uiState.favoriteIds.size,
+                collection = remember { collection.map { it.toSaved() } },
+                found = remember(diveLog.found, diveLog.metIds) { diveLog.found.values.filter { it.key in diveLog.metIds } },
+                favoriteCount = diveLog.favoriteIds.size,
                 metIds = diveLog.metIds,
                 maxDepth = diveLog.maxDepth,
-                onSpeciesClick = { navController.navigate("species/${it.id}") },
+                onAnimalClick = { navController.navigate("species/${it.key}") },
                 onWhaleStoryClick = { navController.navigate("discovery/${Uri.encode(WhaleStoryTitle)}") },
                 onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
                 onSettingsClick = { navController.navigate(SettingsRoute) },
@@ -385,24 +413,37 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 route = SpeciesDetailsRoute,
                 arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
             ) { entry ->
-                val speciesId = entry.arguments?.getString("speciesId")
+                val speciesId = entry.arguments?.getString("speciesId").orEmpty()
                 val species = uiState.species.find { it.id == speciesId }
+                val animal = findAnimal(speciesId)
 
-                if (species == null) {
+                if (species == null && animal == null) {
                     Text("Esp\u00e9cie n\u00e3o encontrada.")
-                } else {
+                } else if (species == null && animal != null) {
+                    LaunchedEffect(speciesId) { diveLog.meet(speciesId) }
+                    AnimalScreen(
+                        animal = animal,
+                        favorite = speciesId in diveLog.favoriteIds,
+                        onLoaded = { if (!animals.isBundled(it.id)) diveLog.remember(it) },
+                        onFavoriteToggle = { diveLog.toggleFavorite(speciesId) },
+                        onMapClick = { showOnMap(animal) },
+                        onBackClick = { navController.popBackStack() }
+                    )
+                } else if (species != null) {
                     LaunchedEffect(species.id) { diveLog.meet(species.id) }
                     NewAnimalDetailsScreen(
                         species = species,
-                        favorite = species.id in uiState.favoriteIds,
-                        onFavoriteToggle = { viewModel.toggleFavorite(species.id) },
+                        favorite = species.id in diveLog.favoriteIds,
+                        onFavoriteToggle = { diveLog.toggleFavorite(species.id) },
                         onBackClick = { navController.popBackStack() },
                         onTrackingClick = { navController.navigate("tracking/${species.id}") },
+                        onMapClick = { animal?.let(showOnMap) },
                         onAboutClick = { navController.navigate("species-about/${species.id}") }
                     )
                 }
             }
         }
+    }
     }
 }
 

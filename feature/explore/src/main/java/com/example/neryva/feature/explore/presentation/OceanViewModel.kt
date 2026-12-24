@@ -1,5 +1,6 @@
 package com.example.neryva.feature.explore.presentation
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,6 +41,8 @@ internal data class OceanMapState(
     val group: OceanGroup = OceanGroup.All,
     val species: OceanSpecies? = null,
     val heat: ImageBitmap? = null,
+    /** Places with many records, as (longitude, latitude). */
+    val spots: List<Offset> = emptyList(),
     val stats: OceanStats? = null,
     val loading: Boolean = true,
     val failed: Boolean = false,
@@ -107,8 +110,9 @@ internal class OceanViewModel(private val repository: ObisRepository) : ViewMode
                     val grid = async { repository.grid(taxon) }
                     val total = stats.await()
                     _map.update { it.copy(stats = total) }
-                    val heat = withContext(Dispatchers.Default) { grid.await().toHeatMap() }
-                    _map.update { it.copy(heat = heat, loading = false) }
+                    val records = grid.await()
+                    val (heat, spots) = withContext(Dispatchers.Default) { records.toHeatMap() to records.hotspots() }
+                    _map.update { it.copy(heat = heat, spots = spots, loading = false) }
                 }
             } catch (_: IOException) {
                 _map.update { it.copy(loading = false, failed = true) }

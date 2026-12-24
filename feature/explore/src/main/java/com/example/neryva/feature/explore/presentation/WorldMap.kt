@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -56,14 +57,21 @@ internal class WorldCamera(center: Offset = Offset(-34f, 0f), zoom: Float = 1f) 
     var size by mutableStateOf(Size.Zero)
         private set
 
+    /** Pixels at the top covered by the title. The map can be dragged down past them. */
+    var topInset = 0f
+
     /** Tallest height so far, so that opening a panel over the map does not change its scale. */
     private var fullHeight = 0f
 
     val projection
         get() = ChartProjection(center, Offset(size.width / 2, size.height / 2), scale)
 
+    /** Pixels per degree without zoom. */
+    val baseScale
+        get() = maxOf(size.width / 360f, fullHeight / 165f).coerceAtLeast(0.01f)
+
     private val scale
-        get() = maxOf(size.width / 360f, fullHeight / 165f).coerceAtLeast(0.01f) * zoom
+        get() = baseScale * zoom
 
     fun resize(newSize: Size) {
         fullHeight = if (newSize.width == size.width) maxOf(fullHeight, newSize.height) else newSize.height
@@ -91,7 +99,7 @@ internal class WorldCamera(center: Offset = Offset(-34f, 0f), zoom: Float = 1f) 
     private fun limit(point: Offset): Offset {
         val x = (180f - size.width / 2 / scale).coerceAtLeast(0f)
         val y = (90f - size.height / 2 / scale).coerceAtLeast(0f)
-        return Offset(point.x.coerceIn(-x, x), point.y.coerceIn(-y, y))
+        return Offset(point.x.coerceIn(-x, x), point.y.coerceIn(-y, y + topInset / scale))
     }
 
     companion object {
@@ -110,16 +118,15 @@ internal fun WorldMap(
     camera: WorldCamera,
     heat: ImageBitmap?,
     marker: Offset?,
+    photos: List<MapPhoto>,
+    onPhotoClick: (id: Int) -> Unit,
     onPlaceClick: (longitude: Int, latitude: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
+    val currentPhotos by rememberUpdatedState(photos)
+    val currentOnPhotoClick by rememberUpdatedState(onPhotoClick)
     val currentOnPlaceClick by rememberUpdatedState(onPlaceClick)
-    val land by produceState<Path?>(null) {
-        value = withContext(Dispatchers.IO) {
-            context.resources.openRawResource(R.raw.world_land).bufferedReader().useLines(::parseLand)
-        }
-    }
+    val land = rememberLand()
 
     LaunchedEffect(marker, camera.size) { marker?.let(camera::reveal) }
 
@@ -132,7 +139,14 @@ internal fun WorldMap(
             }
             .pointerInput(camera) {
                 detectTapGestures { tap ->
-                    val point = camera.projection.toWorld(tap)
+                    val projection = camera.projection
+                    val photo = currentPhotos.minByOrNull { (projection.toScreen(it.point) - tap).getDistance() }
+                        ?.takeIf {
+                            val center = projection.toScreen(it.point)
+                            center.y > camera.topInset && (center - tap).getDistance() <= MapPhotoSize.toPx() / 2
+                        }
+                    if (photo != null) return@detectTapGestures currentOnPhotoClick(photo.id)
+                    val point = projection.toWorld(tap)
                     if (point.x in -180f..180f && point.y in -90f..90f) {
                         currentOnPlaceClick(point.x.roundToInt(), point.y.roundToInt())
                     }
@@ -140,43 +154,76 @@ internal fun WorldMap(
             }
     ) {
         val projection = camera.projection
-        val scale = projection.scale
-        val corner = projection.toScreen(Offset(-180f, 90f))
-
-        drawRect(Color(0xFF08202F))
-        for (degrees in -180..180 step 15) {
-            val point = projection.toScreen(Offset(degrees.toFloat(), degrees.toFloat()))
-            val alpha = if (degrees == 0) 0.22f else 0.07f
-            if (degrees in -90..90) {
-                drawLine(PrimaryText.copy(alpha = alpha), Offset(0f, point.y), Offset(size.width, point.y), 1.dp.toPx())
-            }
-            drawLine(PrimaryText.copy(alpha = 0.07f), Offset(point.x, 0f), Offset(point.x, size.height), 1.dp.toPx())
-        }
-        if (heat != null) {
-            drawImage(
-                heat,
-                dstOffset = IntOffset(corner.x.roundToInt(), corner.y.roundToInt()),
-                dstSize = IntSize((360f * scale).roundToInt(), (180f * scale).roundToInt()),
-                filterQuality = FilterQuality.Low
-            )
-        }
-        // Land goes on top because grid cells on the coast also cover part of it.
-        land?.let { path ->
-            withTransform({
-                translate(corner.x + 180f * scale, corner.y + 90f * scale)
-                scale(scale, -scale, Offset.Zero)
-            }) {
-                listOf(12.dp to 0.10f, 5.dp to 0.18f).forEach { (width, alpha) ->
-                    drawPath(path, Color(0xFF2C86A0).copy(alpha = alpha), style = Stroke(width.toPx() / scale))
-                }
-                drawPath(path, Color(0xFF17303C))
-            }
-        }
+        drawWorld(projection, land, heat)
         if (marker != null) {
             val point = projection.toScreen(marker)
             drawCircle(PrimaryText.copy(alpha = 0.16f), 26.dp.toPx(), point)
             drawCircle(PrimaryText, 26.dp.toPx(), point, style = Stroke(2.dp.toPx()))
             drawCircle(Coral, 4.dp.toPx(), point)
+        }
+        val radius = MapPhotoSize.toPx() / 2
+        val inner = radius - 2.5.dp.toPx()
+        photos.forEach { photo ->
+            val point = projection.toScreen(photo.point)
+            if (point.x !in -radius..size.width + radius || point.y !in -radius..size.height + radius) return@forEach
+            // Photos leave the screen under the title instead of competing with it.
+            val alpha = ((point.y - camera.topInset) / radius).coerceIn(0f, 1f)
+            if (alpha == 0f) return@forEach
+            drawCircle(Color.Black.copy(alpha = 0.35f * alpha), radius + 2.dp.toPx(), point + Offset(0f, 2.dp.toPx()))
+            drawCircle(PrimaryText.copy(alpha = alpha), radius, point)
+            drawImage(
+                photo.image,
+                dstOffset = IntOffset((point.x - inner).roundToInt(), (point.y - inner).roundToInt()),
+                dstSize = IntSize((inner * 2).roundToInt(), (inner * 2).roundToInt()),
+                alpha = alpha,
+                filterQuality = FilterQuality.Medium
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberLand(): Path? {
+    val context = LocalContext.current
+    val land by produceState<Path?>(null) {
+        value = withContext(Dispatchers.IO) {
+            context.resources.openRawResource(R.raw.world_land).bufferedReader().useLines(::parseLand)
+        }
+    }
+    return land
+}
+
+internal fun DrawScope.drawWorld(projection: ChartProjection, land: Path?, heat: ImageBitmap?) {
+    val scale = projection.scale
+    val corner = projection.toScreen(Offset(-180f, 90f))
+
+    drawRect(Color(0xFF08202F))
+    for (degrees in -180..180 step 15) {
+        val point = projection.toScreen(Offset(degrees.toFloat(), degrees.toFloat()))
+        val alpha = if (degrees == 0) 0.22f else 0.07f
+        if (degrees in -90..90) {
+            drawLine(PrimaryText.copy(alpha = alpha), Offset(0f, point.y), Offset(size.width, point.y), 1.dp.toPx())
+        }
+        drawLine(PrimaryText.copy(alpha = 0.07f), Offset(point.x, 0f), Offset(point.x, size.height), 1.dp.toPx())
+    }
+    if (heat != null) {
+        drawImage(
+            heat,
+            dstOffset = IntOffset(corner.x.roundToInt(), corner.y.roundToInt()),
+            dstSize = IntSize((360f * scale).roundToInt(), (180f * scale).roundToInt()),
+            filterQuality = FilterQuality.Low
+        )
+    }
+    // Land goes on top because grid cells on the coast also cover part of it.
+    land?.let { path ->
+        withTransform({
+            translate(corner.x + 180f * scale, corner.y + 90f * scale)
+            scale(scale, -scale, Offset.Zero)
+        }) {
+            listOf(12.dp to 0.10f, 5.dp to 0.18f).forEach { (width, alpha) ->
+                drawPath(path, Color(0xFF2C86A0).copy(alpha = alpha), style = Stroke(width.toPx() / scale))
+            }
+            drawPath(path, Color(0xFF17303C))
         }
     }
 }

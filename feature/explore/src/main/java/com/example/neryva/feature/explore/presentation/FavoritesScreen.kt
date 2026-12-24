@@ -46,8 +46,8 @@ import com.example.neryva.core.designsystem.theme.Coral
 import com.example.neryva.core.designsystem.theme.ElevatedSurface
 import com.example.neryva.core.designsystem.theme.PrimaryText
 import com.example.neryva.core.designsystem.theme.SecondaryText
-import com.example.neryva.core.model.MarineSpecies
 import com.example.neryva.feature.explore.R
+import com.example.neryva.feature.explore.data.conservationLabel
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -56,17 +56,17 @@ private val PortholeSize = 256.dp
 private val PortholeVisible = 208.dp
 
 @Composable
-fun FavoritesScreen(
-    species: List<MarineSpecies>,
-    favoriteIds: Set<String>,
+internal fun FavoritesScreen(
+    favorites: List<SavedAnimal>,
+    find: (String) -> SavedAnimal?,
     onFavoriteToggle: (String) -> Unit,
-    onSpeciesClick: (MarineSpecies) -> Unit,
-    onTrackingClick: (MarineSpecies) -> Unit,
+    onAnimalClick: (SavedAnimal) -> Unit,
+    onTrackingClick: (SavedAnimal) -> Unit,
+    onMapClick: (SavedAnimal) -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
-    val favorites = species.filter { it.id in favoriteIds }
     var removedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val removed = species.find { it.id == removedId && it.id !in favoriteIds }
+    val removed = removedId?.takeIf { key -> favorites.none { it.key == key } }?.let(find)
 
     Column(Modifier.fillMaxSize().background(Abyss)) {
         LazyColumn(
@@ -88,32 +88,36 @@ fun FavoritesScreen(
             if (favorites.isEmpty()) {
                 item { EmptyPorthole { onTabSelected(1) } }
             }
-            itemsIndexed(favorites, key = { _, item -> item.id }) { index, item ->
+            itemsIndexed(favorites, key = { _, item -> item.key }) { index, item ->
                 FavoriteWindow(
-                    species = item,
+                    animal = item,
                     windowOnLeft = index % 2 == 0,
-                    onClick = { onSpeciesClick(item) },
+                    onClick = { onAnimalClick(item) },
                     onTrackingClick = { onTrackingClick(item) },
+                    onMapClick = { onMapClick(item) },
                     onRemove = {
-                        removedId = item.id
-                        onFavoriteToggle(item.id)
+                        removedId = item.key
+                        onFavoriteToggle(item.key)
                     }
                 )
             }
             if (favorites.isNotEmpty()) {
                 item {
                     Text(
-                        "Posições simuladas.",
+                        listOfNotNull(
+                            "Última posição e rota são simuladas.".takeIf { favorites.any { hasStory(it.id) } },
+                            "“Já visto em” vem de registros reais do OBIS.".takeIf { favorites.any { !hasStory(it.id) } }
+                        ).joinToString(" "),
                         color = SecondaryText,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 20.dp, top = 12.dp)
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)
                     )
                 }
             }
         }
         if (removed != null) {
-            UndoBar(removed.commonName) {
-                onFavoriteToggle(removed.id)
+            UndoBar(removed.title) {
+                onFavoriteToggle(removed.key)
                 removedId = null
             }
         }
@@ -123,10 +127,11 @@ fun FavoritesScreen(
 
 @Composable
 private fun FavoriteWindow(
-    species: MarineSpecies,
+    animal: SavedAnimal,
     windowOnLeft: Boolean,
     onClick: () -> Unit,
     onTrackingClick: () -> Unit,
+    onMapClick: () -> Unit,
     onRemove: () -> Unit
 ) {
     val window: @Composable () -> Unit = {
@@ -139,8 +144,8 @@ private fun FavoriteWindow(
             Porthole(
                 Modifier
                     .clickable(role = Role.Button, onClick = onClick)
-                    .semantics { contentDescription = "Abrir ${species.commonName}" }
-            ) { SpeciesVisual(species.id, null, Modifier.fillMaxSize()) }
+                    .semantics { contentDescription = "Abrir ${animal.title}" }
+            ) { AnimalVisual(animal.id, animal.scientificName, Modifier.fillMaxSize()) }
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -151,34 +156,35 @@ private fun FavoriteWindow(
                 .padding(start = if (windowOnLeft) 16.dp else 20.dp, end = if (windowOnLeft) 16.dp else 12.dp)
         ) {
             Text(
-                // Lets long names wrap after the hyphen instead of mid-word.
-                species.commonName.replace("-", "-\u200B"),
+                animal.title.breakable(),
                 color = PrimaryText,
                 style = MaterialTheme.typography.headlineMedium
             )
-            Text(species.conservationStatus, color = Coral, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "Última posição",
-                color = SecondaryText,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-            Text(
-                trackFor(species.id).stops.last().place,
-                color = PrimaryText,
-                style = MaterialTheme.typography.titleMedium
-            )
+            conservationLabel(animal.conservation)?.let {
+                Text(it, color = Coral, style = MaterialTheme.typography.bodyMedium)
+            }
+            val story = hasStory(animal.id)
+            val place = if (story) trackFor(animal.key).stops.last().place else animal.spot?.let(::formatPosition)
+            if (place != null) {
+                Text(
+                    if (story) "Última posição" else "Já visto em",
+                    color = SecondaryText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                Text(place, color = PrimaryText, style = MaterialTheme.typography.titleMedium)
+            }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button, onClick = onTrackingClick),
+                        .clickable(role = Role.Button, onClick = if (story) onTrackingClick else onMapClick),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    Text("Ver rota", color = Coral, style = MaterialTheme.typography.titleMedium)
+                    Text(if (story) "Ver rota" else "Ver no mapa", color = Coral, style = MaterialTheme.typography.titleMedium)
                 }
-                FavoriteButton(true, species.commonName, onRemove)
+                FavoriteButton(true, animal.title, onRemove)
             }
         }
         if (!windowOnLeft) window()

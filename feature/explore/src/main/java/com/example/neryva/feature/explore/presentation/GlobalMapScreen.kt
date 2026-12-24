@@ -2,9 +2,11 @@ package com.example.neryva.feature.explore.presentation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,16 +18,22 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -50,11 +58,24 @@ internal fun GlobalMapScreen(
     onPlaceClick: (Int, Int) -> Unit,
     onPlaceClose: () -> Unit,
     onChooseClick: () -> Unit,
+    onAnimalClick: (OceanSpecies) -> Unit,
     onRetry: () -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
     val camera = rememberWorldCamera()
     val title = state.species?.let { it.name ?: it.scientificName } ?: state.group.label
+
+    val repository = LocalAnimals.current
+    val shown = remember(state.species, state.group, state.spots) {
+        val species = state.species
+        if (species != null) {
+            listOf(MapAnimal(species.id, species.scientificName, repository.find(species.id)?.spots ?: state.spots))
+        } else {
+            repository.catalog
+                .filter { state.group == OceanGroup.All || it.group == state.group.name }
+                .map { MapAnimal(it.id, it.scientificName, it.spots) }
+        }
+    }
 
     LaunchedEffect(Unit) { onStart() }
     BackHandler(state.place != null) { onPlaceClose() }
@@ -65,21 +86,30 @@ internal fun GlobalMapScreen(
                 camera = camera,
                 heat = state.heat,
                 marker = state.place?.let { Offset(it.longitude.toFloat(), it.latitude.toFloat()) },
+                photos = rememberMapPhotos(shown, camera),
+                onPhotoClick = { id ->
+                    if (state.species != null) onAnimalClick(state.species)
+                    else repository.find(id)?.let { onSpeciesClick(it.toSpecies()) }
+                },
                 onPlaceClick = onPlaceClick,
                 modifier = Modifier.fillMaxSize().semantics {
-                    contentDescription = "Mapa-múndi com os registros de $title. Toque no mar para ver quem foi visto ali."
+                    contentDescription = "Mapa-múndi com os registros de $title. " +
+                        "Toque em uma foto para conhecer o animal, ou no mar para ver quem foi visto ali."
                 }
             )
             Box(
-                Modifier.fillMaxWidth().height(190.dp).background(
+                Modifier.fillMaxWidth().height(140.dp).background(
                     Brush.verticalGradient(listOf(Abyss.copy(alpha = 0.92f), Color.Transparent))
                 )
             )
             Text(
-                "Quem já foi\nvisto no mar",
+                "Quem já foi visto no mar",
                 color = PrimaryText,
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.statusBarsPadding().padding(start = 20.dp, top = 16.dp)
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier
+                    .onSizeChanged { camera.topInset = it.height.toFloat() }
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)
             )
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -113,7 +143,7 @@ internal fun GlobalMapScreen(
                 onRetry = { onPlaceClick(state.place.longitude, state.place.latitude) }
             )
         } else {
-            SummaryPanel(state, title, onClearSpecies, onChooseClick, onRetry)
+            SummaryPanel(state, title, onClearSpecies, onChooseClick, onAnimalClick, onRetry)
         }
         ExploreTabBar(selectedIndex = 2, onTabSelected = onTabSelected)
     }
@@ -121,7 +151,7 @@ internal fun GlobalMapScreen(
 
 @Composable
 private fun SymbolButton(description: String, symbol: String, onClick: () -> Unit) {
-    NeryvaIconButton(description, onClick, size = 48.dp) {
+    NeryvaIconButton(description, onClick, Modifier.background(Abyss, CircleShape), size = 48.dp) {
         Text(symbol, color = PrimaryText, style = MaterialTheme.typography.titleLarge)
     }
 }
@@ -132,12 +162,26 @@ private fun SummaryPanel(
     title: String,
     onClearSpecies: () -> Unit,
     onChooseClick: () -> Unit,
+    onAnimalClick: (OceanSpecies) -> Unit,
     onRetry: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.species != null) {
+                AnimalPhoto(
+                    state.species.id,
+                    state.species.scientificName,
+                    LargePhoto,
+                    Modifier
+                        .padding(end = 14.dp)
+                        .size(92.dp)
+                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 28.dp, bottomEnd = 6.dp, bottomStart = 6.dp))
+                        .clickable(role = Role.Button) { onAnimalClick(state.species) }
+                        .semantics { contentDescription = "Conhecer $title" }
+                )
+            }
             Column(Modifier.weight(1f)) {
-                Text(title, color = PrimaryText, style = MaterialTheme.typography.headlineMedium)
+                Text(title.breakable(), color = PrimaryText, style = MaterialTheme.typography.headlineMedium)
                 if (state.species?.name != null) {
                     Text(
                         state.species.scientificName,
@@ -159,13 +203,25 @@ private fun SummaryPanel(
                 modifier = Modifier.padding(top = 4.dp)
             )
             Text(
-                "Toque no mar para ver quem passou por ali. Dados reais do OBIS, reunidos ao longo dos anos.",
+                if (state.species != null) "As fotos marcam lugares com muitos registros. Dados reais do OBIS, não ao vivo."
+                else "Toque em uma foto para conhecer o animal, ou no mar para ver quem passou por ali. Dados reais do OBIS.",
                 color = SecondaryText,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
-        NeryvaButton("Escolher um animal", onChooseClick, Modifier.padding(top = 14.dp))
+        if (state.species != null) {
+            FlowRow(
+                Modifier.padding(top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                NeryvaButton("Conhecer", { onAnimalClick(state.species) })
+                NeryvaButton("Escolher outro", onChooseClick, secondary = true)
+            }
+        } else {
+            NeryvaButton("Escolher um animal", onChooseClick, Modifier.padding(top = 14.dp))
+        }
     }
 }
 

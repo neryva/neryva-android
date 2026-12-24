@@ -9,6 +9,8 @@ private class Source(val title: String, val description: String, val url: String
 
 private val MapSources = listOf(
     Source("OBIS", "Registros de animais marinhos, enviados por instituições do mundo todo", "https://obis.org/"),
+    Source("Wikipédia", "Textos dos animais, com licença CC BY-SA 4.0", "https://pt.wikipedia.org/"),
+    Source("Wikimedia Commons", "Fotos dos animais. Autor e licença aparecem na página de cada um", "https://commons.wikimedia.org/"),
     Source("Wikidata", "Parte dos nomes em português", "https://www.wikidata.org/"),
     Source("Natural Earth", "Contorno dos continentes", "https://www.naturalearthdata.com/")
 )
@@ -35,7 +37,7 @@ fun ScientificSourcesScreen(onBackClick: () -> Unit) {
             SettingsSection("O que é real")
             SettingsParagraph(
                 "O Mapa mostra registros do OBIS, o sistema da UNESCO que reúne observações de vida marinha. " +
-                    "São dados históricos, não posições ao vivo."
+                    "São dados históricos, não posições ao vivo. As fotos no mapa marcam lugares com muitos registros de cada animal."
             )
             SourceLinks(MapSources)
         }

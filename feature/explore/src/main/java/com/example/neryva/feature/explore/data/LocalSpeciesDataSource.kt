@@ -22,7 +22,7 @@ class LocalSpeciesDataSource {
             id = "oceanic-manta-ray",
             commonName = "Jamanta-oce\u00e2nica",
             scientificName = "Mobula birostris",
-            conservationStatus = "Vulner\u00e1vel",
+            conservationStatus = "Em perigo",
             summary = "Raia filtradora de grande porte, conhecida por deslocamentos sazonais de longa dist\u00e2ncia."
         )
     )

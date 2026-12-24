@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -171,6 +173,12 @@ internal fun DepthScrim(modifier: Modifier = Modifier) {
             )
         )
     )
+}
+
+/** Keeps the top buttons and the clock readable once text scrolls behind them. */
+internal fun Modifier.topBarFade(scroll: ScrollState) = drawBehind {
+    val alpha = ((scroll.value - 180.dp.toPx()) / 80.dp.toPx()).coerceIn(0f, 1f)
+    drawRect(Brush.verticalGradient(0f to Abyss, 0.8f to Abyss.copy(alpha = 0.94f), 1f to Abyss.copy(alpha = 0f)), alpha = alpha)
 }
 
 @Composable

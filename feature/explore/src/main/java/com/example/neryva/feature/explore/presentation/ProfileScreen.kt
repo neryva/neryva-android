@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,26 +57,28 @@ import com.example.neryva.core.designsystem.theme.Abyss
 import com.example.neryva.core.designsystem.theme.Coral
 import com.example.neryva.core.designsystem.theme.PrimaryText
 import com.example.neryva.core.designsystem.theme.SecondaryText
-import com.example.neryva.core.model.MarineSpecies
 import com.example.neryva.feature.explore.R
 
 @Composable
-fun ProfileScreen(
-    species: List<MarineSpecies>,
+internal fun ProfileScreen(
+    collection: List<SavedAnimal>,
+    found: List<SavedAnimal>,
     favoriteCount: Int,
     metIds: Set<String>,
     maxDepth: Int,
-    onSpeciesClick: (MarineSpecies) -> Unit,
+    onAnimalClick: (SavedAnimal) -> Unit,
     onWhaleStoryClick: () -> Unit,
     onDiscoveriesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
-    val met = species.count { it.id in metIds } + if (IrisId in metIds) 1 else 0
+    val met = collection.count { it.key in metIds } + if (IrisId in metIds) 1 else 0
+    // The order is kept while the screen is open, with the animals already met first.
+    val encounters = remember(collection, found) { (found + collection).sortedByDescending { it.key in metIds } }
 
     Column(Modifier.fillMaxSize().background(Abyss)) {
         LazyColumn(Modifier.weight(1f).statusBarShade(), contentPadding = PaddingValues(bottom = 20.dp)) {
-            item { ProfileHero(met, species.size + 1) }
+            item { ProfileHero(met, collection.size + 1, found.size) }
             item { DiveRecord(maxDepth, onContinueClick = { onTabSelected(0) }) }
             item {
                 SectionTitle("Seus encontros")
@@ -83,15 +86,21 @@ fun ProfileScreen(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(species, key = { it.id }) { item ->
-                        val profile = speciesProfile(item.id)
+                    items(encounters, key = { it.id }) { item ->
+                        val profile = if (hasStory(item.id)) speciesProfile(item.key) else null
                         EncounterCard(
-                            met = item.id in metIds,
-                            name = profile.individual ?: item.commonName,
-                            species = if (profile.individual != null) item.commonName else item.scientificName,
-                            onClick = { onSpeciesClick(item) },
-                            photo = { SpeciesVisual(item.id, null, Modifier.fillMaxSize()) },
-                            mystery = { DarkOutline(profile.outline) }
+                            met = item.key in metIds,
+                            name = profile?.individual ?: item.title,
+                            species = if (profile?.individual != null) item.title else item.scientificName,
+                            onClick = { onAnimalClick(item) },
+                            photo = { AnimalVisual(item.id, item.scientificName, Modifier.fillMaxSize()) },
+                            mystery = {
+                                if (profile != null) {
+                                    DarkOutline(profile.outline)
+                                } else {
+                                    AnimalPhoto(item.id, item.scientificName, SmallPhoto, Modifier.fillMaxSize(), MysteryTint)
+                                }
+                            }
                         )
                     }
                     item {
@@ -101,7 +110,7 @@ fun ProfileScreen(
                             species = "Baleia-azul",
                             onClick = onWhaleStoryClick,
                             photo = { WhalePhoto() },
-                            mystery = { WhalePhoto(ColorFilter.tint(Color(0xA607111E), BlendMode.SrcAtop)) }
+                            mystery = { WhalePhoto(MysteryTint) }
                         )
                     }
                 }
@@ -129,6 +138,8 @@ fun ProfileScreen(
     }
 }
 
+private val MysteryTint = ColorFilter.tint(Color(0xB807111E), BlendMode.SrcAtop)
+
 /** Keeps the clock readable while content scrolls behind the status bar. */
 @Composable
 private fun Modifier.statusBarShade(): Modifier {
@@ -146,7 +157,7 @@ private fun Modifier.statusBarShade(): Modifier {
 }
 
 @Composable
-private fun ProfileHero(met: Int, total: Int) {
+private fun ProfileHero(met: Int, total: Int, extra: Int) {
     Box(Modifier.fillMaxWidth().height(500.dp)) {
         Image(
             painterResource(R.drawable.dive_sea_lion),
@@ -163,6 +174,10 @@ private fun ProfileHero(met: Int, total: Int) {
                 0 -> "Os animais que você abrir ficam guardados aqui."
                 total -> "Você encontrou todos os $total animais."
                 else -> "Você encontrou $met de $total animais."
+            } + when (extra) {
+                0 -> ""
+                1 -> " E mais 1 fora da coleção."
+                else -> " E mais $extra fora da coleção."
             },
             Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp)
         )
@@ -302,8 +317,7 @@ private fun EncounterCard(
         DepthScrim()
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
             Text(
-                // Lets long names wrap after the hyphen instead of mid-word.
-                if (met) name.replace("-", "-\u200B") else "Quem é?",
+                if (met) name.breakable() else "Quem é?",
                 color = PrimaryText,
                 style = MaterialTheme.typography.headlineMedium
             )

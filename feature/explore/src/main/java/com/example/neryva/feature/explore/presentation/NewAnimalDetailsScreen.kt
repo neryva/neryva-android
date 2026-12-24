@@ -45,6 +45,7 @@ fun NewAnimalDetailsScreen(
     onFavoriteToggle: () -> Unit,
     onBackClick: () -> Unit,
     onTrackingClick: () -> Unit,
+    onMapClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
     val profile = speciesProfile(species.id)
@@ -91,6 +92,12 @@ fun NewAnimalDetailsScreen(
 
                 NeryvaButton("Ver trajetória", onTrackingClick, Modifier.fillMaxWidth().padding(top = 14.dp))
                 NeryvaButton(
+                    "Registros no mapa",
+                    onMapClick,
+                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    secondary = true
+                )
+                NeryvaButton(
                     "Sobre a espécie",
                     onAboutClick,
                     Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 28.dp),
@@ -98,7 +105,7 @@ fun NewAnimalDetailsScreen(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().topBarFade(scroll).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
             NeryvaIconButton("Voltar", onBackClick, size = 48.dp) {
                 Icon(painterResource(R.drawable.ic_arrow_back), null, tint = PrimaryText, modifier = Modifier.size(24.dp))
             }
