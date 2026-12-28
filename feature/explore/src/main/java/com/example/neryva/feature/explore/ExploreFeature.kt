@@ -12,11 +12,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -34,6 +37,7 @@ import com.example.neryva.feature.explore.presentation.AnimalScreen
 import com.example.neryva.feature.explore.presentation.AppSettings
 import com.example.neryva.feature.explore.presentation.AppSettingsStore
 import com.example.neryva.feature.explore.presentation.CompareScreen
+import com.example.neryva.feature.explore.presentation.DailyEncounterScreen
 import com.example.neryva.feature.explore.presentation.DiscoveriesScreen
 import com.example.neryva.feature.explore.presentation.DiscoveryDetailsScreen
 import com.example.neryva.feature.explore.presentation.ExploreCatalogScreen
@@ -65,6 +69,8 @@ import com.example.neryva.feature.explore.presentation.WhaleStoryTitle
 import com.example.neryva.feature.explore.presentation.animalId
 import com.example.neryva.feature.explore.presentation.animalKey
 import com.example.neryva.feature.explore.presentation.hasStory
+import com.example.neryva.feature.explore.presentation.localDay
+import com.example.neryva.feature.explore.presentation.ofDay
 import com.example.neryva.feature.explore.presentation.rememberAppSettingsStore
 import com.example.neryva.feature.explore.presentation.rememberDiveLogStore
 import com.example.neryva.feature.explore.presentation.toSaved
@@ -81,6 +87,7 @@ private const val GlobalMapRoute = "global-map"
 private const val OceanSpeciesRoute = "global-map/species"
 private const val TrackingRoute = "tracking/{speciesId}"
 private const val LocationHistoryRoute = "location-history/{speciesId}"
+private const val DailyEncounterRoute = "daily-encounter"
 private const val CompareRoute = "compare"
 private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
@@ -118,6 +125,12 @@ private fun ExploreNavigation(store: AppSettingsStore) {
     val context = LocalContext.current.applicationContext
     val animals = remember { AnimalRepository(context, ObisRepository(context)) }
     val collection = remember { animals.catalog.sortedByDescending { hasStory(it.id) } }
+    var today by remember { mutableLongStateOf(localDay()) }
+    LifecycleResumeEffect(Unit) {
+        today = localDay()
+        onPauseOrDispose {}
+    }
+    val animalOfDay = remember(today) { animals.catalog.ofDay(today) }
     val ocean: OceanViewModel = viewModel { OceanViewModel(animals.obis) }
     val onTabSelected: (Int) -> Unit = { navController.navigateBottomRoute(TabRoutes[it]) }
     val findAnimal: (String) -> SavedAnimal? = { key ->
@@ -189,6 +202,8 @@ private fun ExploreNavigation(store: AppSettingsStore) {
         composable(route = ExploreRoute) {
             ExploreScreen(
                 uiState = uiState,
+                animalOfDay = animalOfDay,
+                onAnimalOfDayClick = { navController.navigate(DailyEncounterRoute) },
                 onTabSelected = onTabSelected,
                 onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
                 onNotificationsClick = { navController.navigate(NotificationsRoute) },
@@ -284,6 +299,19 @@ private fun ExploreNavigation(store: AppSettingsStore) {
         ) { entry ->
             LocationHistoryScreen(
                 speciesId = entry.arguments?.getString("speciesId").orEmpty(),
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(route = DailyEncounterRoute) {
+            val key = animalKey(animalOfDay.id)
+            LaunchedEffect(key) { diveLog.meet(key) }
+            DailyEncounterScreen(
+                animal = animalOfDay,
+                favorite = key in diveLog.favoriteIds,
+                onFavoriteToggle = { diveLog.toggleFavorite(key) },
+                onMapClick = { showOnMap(animalOfDay.toSaved()) },
+                onAnimalClick = { openAnimal(animalOfDay.toSpecies()) },
                 onBackClick = { navController.popBackStack() }
             )
         }

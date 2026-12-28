@@ -29,7 +29,9 @@ internal data class Animal(
     val conservation: String?,
     val spots: List<Offset>,
     val credit: PhotoCredit,
-    val article: Article
+    val article: Article,
+    /** One short curiosity. */
+    val fact: String
 )
 
 internal data class PhotoCredit(val file: String, val author: String, val license: String) {
@@ -158,7 +160,8 @@ internal class AnimalRepository(private val context: Context, val obis: ObisRepo
         article = Article(
             text = field[11],
             url = field[10].ifBlank { null }?.let { "https://pt.wikipedia.org/wiki/" + Uri.encode(it.replace(' ', '_')) }
-        )
+        ),
+        fact = field[12]
     )
 
     private fun String.shorten(): String {

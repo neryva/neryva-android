@@ -1,5 +1,7 @@
 package com.example.neryva.feature.explore.presentation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -50,6 +52,7 @@ import com.example.neryva.core.designsystem.theme.Coral
 import com.example.neryva.core.designsystem.theme.PrimaryText
 import com.example.neryva.core.model.MarineSpecies
 import com.example.neryva.feature.explore.R
+import com.example.neryva.feature.explore.data.Animal
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -71,8 +74,10 @@ internal val DiveStops = listOf(
 )
 
 @Composable
-fun ExploreScreen(
+internal fun ExploreScreen(
     uiState: ExploreUiState,
+    animalOfDay: Animal,
+    onAnimalOfDayClick: () -> Unit,
     onSpeciesClick: (MarineSpecies) -> Unit,
     onTabSelected: (Int) -> Unit,
     onDiscoveriesClick: () -> Unit,
@@ -135,6 +140,13 @@ fun ExploreScreen(
                     Icon(painterResource(R.drawable.ic_notifications), null, tint = PrimaryText, modifier = Modifier.size(22.dp))
                 }
             }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = pager.targetPage == 0,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.statusBarsPadding().padding(start = 16.dp, top = 76.dp)
+            ) { DailyEncounterEntry(animalOfDay, onAnimalOfDayClick) }
 
             DepthGauge(
                 pager = pager,
