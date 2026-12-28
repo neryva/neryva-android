@@ -25,11 +25,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -74,6 +79,20 @@ internal fun GlobalMapScreen(
             repository.catalog
                 .filter { state.group == OceanGroup.All || it.group == state.group.name }
                 .map { MapAnimal(it.id, it.scientificName, it.spots) }
+        }
+    }
+
+    // Each animal is brought into view once, so the map does not jump back while the user explores it.
+    var revealedId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val speciesId = state.species?.id
+    LaunchedEffect(speciesId, shown, camera.size) {
+        val spots = shown.firstOrNull()?.spots.orEmpty()
+        when {
+            speciesId == null -> revealedId = null
+            speciesId != revealedId && spots.isNotEmpty() && camera.size != Size.Zero -> {
+                camera.revealAny(spots)
+                revealedId = speciesId
+            }
         }
     }
 

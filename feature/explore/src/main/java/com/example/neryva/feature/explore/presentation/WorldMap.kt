@@ -81,10 +81,17 @@ internal class WorldCamera(center: Offset = Offset(-34f, 0f), zoom: Float = 1f) 
 
     /** Brings [point] into view when it is outside the map or too close to its edges. */
     fun reveal(point: Offset) {
-        if (size == Size.Zero) return
+        if (size != Size.Zero && !isVisible(point)) center = limit(point)
+    }
+
+    /** Moves to the first of [points] when none of them is in view. */
+    fun revealAny(points: List<Offset>) {
+        if (points.none(::isVisible)) reveal(points.first())
+    }
+
+    private fun isVisible(point: Offset): Boolean {
         val screen = projection.toScreen(point)
-        val visible = screen.x in size.width * 0.1f..size.width * 0.9f && screen.y in size.height * 0.4f..size.height * 0.9f
-        if (!visible) center = limit(point)
+        return screen.x in size.width * 0.1f..size.width * 0.9f && screen.y in size.height * 0.4f..size.height * 0.9f
     }
 
     fun move(pan: Offset, focus: Offset, factor: Float) {
