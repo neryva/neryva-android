@@ -46,6 +46,7 @@ fun NewAnimalDetailsScreen(
     onBackClick: () -> Unit,
     onTrackingClick: () -> Unit,
     onMapClick: () -> Unit,
+    onCompareClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
     val profile = speciesProfile(species.id)
@@ -83,6 +84,8 @@ fun NewAnimalDetailsScreen(
                 val longest = maxOf(profile.sizeMeters, DiverMeters)
                 SizeBar(species.commonName, profile.sizeLabel, profile.sizeMeters / longest, Coral)
                 SizeBar("Mergulhador", "1,8 m", DiverMeters / longest, BrandCyan)
+
+                NeryvaButton("Comparar com outro animal", onCompareClick, Modifier.padding(top = 18.dp), secondary = true)
 
                 Spacer(Modifier.height(30.dp))
                 profile.individual?.let { FactRow("Acompanhado", it) }

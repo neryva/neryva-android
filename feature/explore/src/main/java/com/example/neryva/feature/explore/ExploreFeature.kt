@@ -91,7 +91,7 @@ private const val OceanSpeciesRoute = "global-map/species"
 private const val TrackingRoute = "tracking/{speciesId}"
 private const val LocationHistoryRoute = "location-history/{speciesId}"
 private const val DailyEncounterRoute = "daily-encounter"
-private const val CompareRoute = "compare"
+private const val CompareRoute = "compare/{speciesId}"
 private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
 private const val FavoritesRoute = "favorites"
@@ -328,8 +328,16 @@ private fun ExploreNavigation(store: AppSettingsStore) {
             )
         }
 
-        composable(route = CompareRoute) {
-            CompareScreen(onBackClick = { navController.popBackStack() })
+        composable(
+            route = CompareRoute,
+            arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
+        ) { entry ->
+            CompareScreen(
+                animals = collection,
+                firstId = animalId(entry.arguments?.getString("speciesId").orEmpty()),
+                onAnimalClick = { openAnimal(it.toSpecies()) },
+                onBackClick = { navController.popBackStack() }
+            )
         }
 
         composable(route = FavoritesRoute) {
@@ -467,6 +475,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                         onLoaded = { if (!animals.isBundled(it.id)) diveLog.remember(it) },
                         onFavoriteToggle = { diveLog.toggleFavorite(speciesId) },
                         onMapClick = { showOnMap(animal) },
+                        onCompareClick = { navController.navigate("compare/$speciesId") },
                         onBackClick = { navController.popBackStack() }
                     )
                 } else if (species != null) {
@@ -478,6 +487,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                         onBackClick = { navController.popBackStack() },
                         onTrackingClick = { navController.navigate("tracking/${species.id}") },
                         onMapClick = { animal?.let(showOnMap) },
+                        onCompareClick = { navController.navigate("compare/${species.id}") },
                         onAboutClick = { navController.navigate("species-about/${species.id}") }
                     )
                 }

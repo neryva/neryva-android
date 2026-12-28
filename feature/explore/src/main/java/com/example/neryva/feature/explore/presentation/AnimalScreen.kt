@@ -128,10 +128,12 @@ internal fun AnimalScreen(
     onLoaded: (SavedAnimal) -> Unit,
     onFavoriteToggle: () -> Unit,
     onMapClick: () -> Unit,
+    onCompareClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
     val repository = LocalAnimals.current
     val context = LocalContext.current
+    val bundled = repository.find(animal.id)
     val facts = remember(animal.id) { AnimalFacts(animal, repository) }
     val scroll = rememberScrollState()
     var attempt by remember { mutableIntStateOf(0) }
@@ -189,7 +191,11 @@ internal fun AnimalScreen(
                         modifier = Modifier.padding(top = 12.dp)
                     )
                 }
-                NeryvaButton("Ver no mapa", onMapClick, Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 26.dp))
+                NeryvaButton("Ver no mapa", onMapClick, Modifier.fillMaxWidth().padding(top = 16.dp))
+                if (bundled != null) {
+                    NeryvaButton("Comparar tamanho", onCompareClick, Modifier.fillMaxWidth().padding(top = 10.dp), secondary = true)
+                }
+                Spacer(Modifier.height(26.dp))
 
                 facts.stats?.let { stats ->
                     FactRow("Registros", formatCount(stats.records))
@@ -200,6 +206,7 @@ internal fun AnimalScreen(
                 conservationLabel(facts.conservation)?.let { FactRow("Conservação", it) }
                 facts.group?.let { FactRow("Grupo", it.label) }
                 facts.family?.let { FactRow("Família", it) }
+                bundled?.let { FactRow("Tamanho", it.size.describe()) }
                 Text(
                     "Registros e classificação: OBIS. São observações reunidas ao longo dos anos, não a posição atual do animal." +
                         if (facts.article?.url != null && facts.article?.text != null) " Texto: Wikipédia, CC BY-SA 4.0." else "",

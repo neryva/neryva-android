@@ -33,8 +33,12 @@ internal data class Animal(
     /** One short curiosity. */
     val fact: String,
     /** Names of the Ocean entries where OBIS has a meaningful share of the records. */
-    val oceans: List<String>
+    val oceans: List<String>,
+    val size: AnimalSize
 )
+
+/** About how big a large adult gets. [measure] says what was measured, such as "comprimento" or "envergadura". */
+internal data class AnimalSize(val meters: Float, val measure: String)
 
 internal data class PhotoCredit(val file: String, val author: String, val license: String) {
     val url get() = "https://commons.wikimedia.org/wiki/File:" + Uri.encode(file.replace(' ', '_'))
@@ -164,7 +168,8 @@ internal class AnimalRepository(private val context: Context, val obis: ObisRepo
             url = field[10].ifBlank { null }?.let { "https://pt.wikipedia.org/wiki/" + Uri.encode(it.replace(' ', '_')) }
         ),
         fact = field[12],
-        oceans = field[13].split(' ')
+        oceans = field[13].split(' '),
+        size = field[14].split(' ').let { (meters, measure) -> AnimalSize(meters.toFloat(), measure) }
     )
 
     private fun String.shorten(): String {
