@@ -39,6 +39,7 @@ import com.example.neryva.feature.explore.presentation.AnimalFilter
 import com.example.neryva.feature.explore.presentation.AnimalScreen
 import com.example.neryva.feature.explore.presentation.AppSettings
 import com.example.neryva.feature.explore.presentation.AppSettingsStore
+import com.example.neryva.feature.explore.presentation.CollectionScreen
 import com.example.neryva.feature.explore.presentation.CompareScreen
 import com.example.neryva.feature.explore.presentation.DailyEncounterScreen
 import com.example.neryva.feature.explore.presentation.DiscoveriesScreen
@@ -91,6 +92,7 @@ private const val OceanSpeciesRoute = "global-map/species"
 private const val TrackingRoute = "tracking/{speciesId}"
 private const val LocationHistoryRoute = "location-history/{speciesId}"
 private const val DailyEncounterRoute = "daily-encounter"
+private const val CollectionRoute = "collection"
 private const val CompareRoute = "compare/{speciesId}"
 private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
@@ -328,6 +330,15 @@ private fun ExploreNavigation(store: AppSettingsStore) {
             )
         }
 
+        composable(route = CollectionRoute) {
+            CollectionScreen(
+                animals = collection,
+                metIds = diveLog.metIds,
+                onAnimalClick = { openAnimal(it.toSpecies()) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
         composable(
             route = CompareRoute,
             arguments = listOf(navArgument("speciesId") { type = NavType.StringType })
@@ -396,6 +407,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 onAnimalClick = { navController.navigate("species/${it.key}") },
                 onWhaleStoryClick = { navController.navigate("discovery/${Uri.encode(WhaleStoryTitle)}") },
                 onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
+                onCollectionClick = { navController.navigate(CollectionRoute) },
                 onSettingsClick = { navController.navigate(SettingsRoute) },
                 onTabSelected = onTabSelected
             )

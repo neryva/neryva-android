@@ -69,6 +69,7 @@ internal fun ProfileScreen(
     onAnimalClick: (SavedAnimal) -> Unit,
     onWhaleStoryClick: () -> Unit,
     onDiscoveriesClick: () -> Unit,
+    onCollectionClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
@@ -115,6 +116,7 @@ internal fun ProfileScreen(
                     }
                 }
             }
+            item { NeryvaButton("Ver a coleção inteira", onCollectionClick, Modifier.padding(start = 20.dp, top = 18.dp), secondary = true) }
             item {
                 Column(Modifier.padding(top = 24.dp)) {
                     SettingsLink(
@@ -138,7 +140,7 @@ internal fun ProfileScreen(
     }
 }
 
-private val MysteryTint = ColorFilter.tint(Color(0xB807111E), BlendMode.SrcAtop)
+internal val MysteryTint = ColorFilter.tint(Color(0xB807111E), BlendMode.SrcAtop)
 
 /** Keeps the clock readable while content scrolls behind the status bar. */
 @Composable
