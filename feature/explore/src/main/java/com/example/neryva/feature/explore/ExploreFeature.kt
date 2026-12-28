@@ -13,7 +13,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +35,7 @@ import com.example.neryva.feature.explore.data.ObisRepository
 import com.example.neryva.feature.explore.data.OceanSpecies
 import com.example.neryva.feature.explore.presentation.AboutNeryvaScreen
 import com.example.neryva.feature.explore.presentation.AccessibilityScreen
+import com.example.neryva.feature.explore.presentation.AnimalFilter
 import com.example.neryva.feature.explore.presentation.AnimalScreen
 import com.example.neryva.feature.explore.presentation.AppSettings
 import com.example.neryva.feature.explore.presentation.AppSettingsStore
@@ -125,6 +128,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
     val context = LocalContext.current.applicationContext
     val animals = remember { AnimalRepository(context, ObisRepository(context)) }
     val collection = remember { animals.catalog.sortedByDescending { hasStory(it.id) } }
+    var filter by rememberSaveable(stateSaver = AnimalFilter.Saver) { mutableStateOf(AnimalFilter()) }
     var today by remember { mutableLongStateOf(localDay()) }
     LifecycleResumeEffect(Unit) {
         today = localDay()
@@ -217,7 +221,9 @@ private fun ExploreNavigation(store: AppSettingsStore) {
 
         composable(route = ExploreCatalogRoute) {
             ExploreCatalogScreen(
-                animals = collection,
+                animals = remember(filter) { collection.filter(filter::matches) },
+                filter = filter,
+                onFilterChange = { filter = it },
                 favoriteIds = diveLog.favoriteIds,
                 onFavoriteToggle = diveLog::toggleFavorite,
                 onAnimalClick = { openAnimal(it.toSpecies()) },
@@ -231,7 +237,9 @@ private fun ExploreNavigation(store: AppSettingsStore) {
             val search: OceanViewModel = viewModel { OceanViewModel(animals.obis) }
             val state by search.list.collectAsState()
             SearchScreen(
-                animals = collection,
+                animals = remember(filter) { collection.filter(filter::matches) },
+                filter = filter,
+                onFilterClear = { filter = AnimalFilter() },
                 state = state,
                 onQueryChange = search::search,
                 onSpeciesClick = openAnimal,
@@ -242,9 +250,13 @@ private fun ExploreNavigation(store: AppSettingsStore) {
 
         composable(route = FiltersRoute) {
             FiltersScreen(
-                onBackClick = { navController.popBackStack() },
-                onApplyClick = { navController.popBackStack() },
-                onClearClick = {}
+                animals = collection,
+                applied = filter,
+                onApply = {
+                    filter = it
+                    navController.popBackStack()
+                },
+                onBackClick = { navController.popBackStack() }
             )
         }
 

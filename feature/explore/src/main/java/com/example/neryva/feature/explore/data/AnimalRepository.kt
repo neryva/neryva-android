@@ -31,7 +31,9 @@ internal data class Animal(
     val credit: PhotoCredit,
     val article: Article,
     /** One short curiosity. */
-    val fact: String
+    val fact: String,
+    /** Names of the Ocean entries where OBIS has a meaningful share of the records. */
+    val oceans: List<String>
 )
 
 internal data class PhotoCredit(val file: String, val author: String, val license: String) {
@@ -161,7 +163,8 @@ internal class AnimalRepository(private val context: Context, val obis: ObisRepo
             text = field[11],
             url = field[10].ifBlank { null }?.let { "https://pt.wikipedia.org/wiki/" + Uri.encode(it.replace(' ', '_')) }
         ),
-        fact = field[12]
+        fact = field[12],
+        oceans = field[13].split(' ')
     )
 
     private fun String.shorten(): String {

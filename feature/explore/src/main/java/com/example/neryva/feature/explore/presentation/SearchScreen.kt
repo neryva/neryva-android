@@ -37,6 +37,8 @@ import com.example.neryva.feature.explore.data.OceanSpecies
 @Composable
 internal fun SearchScreen(
     animals: List<Animal>,
+    filter: AnimalFilter,
+    onFilterClear: () -> Unit,
     state: OceanListState,
     onQueryChange: (String) -> Unit,
     onSpeciesClick: (OceanSpecies) -> Unit,
@@ -57,14 +59,13 @@ internal fun SearchScreen(
                 value = state.query,
                 onValueChange = onQueryChange,
                 placeholder = "Nome do animal",
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
                 leadingContent = {
                     Icon(painterResource(R.drawable.ic_search), null, tint = SecondaryText, modifier = Modifier.size(20.dp))
                 }
             )
-            NeryvaIconButton("Filtros", onFiltersClick, size = 48.dp) {
-                Icon(painterResource(R.drawable.ic_tune), null, tint = PrimaryText, modifier = Modifier.size(24.dp))
-            }
+            // Filters only know the app's own animals, so they leave while the whole ocean is being searched.
+            if (state.query.isBlank()) FiltersButton(filter, onFiltersClick, Modifier.padding(start = 12.dp))
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (state.query.isBlank()) {
@@ -74,6 +75,7 @@ internal fun SearchScreen(
                         "Comece por estes, ou digite o nome de qualquer animal marinho.",
                         Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)
                     )
+                    if (filter.isActive) FilterSummary(animals.size, filter, onFilterClear, showGroup = true)
                 }
             }
             items(if (state.query.isBlank()) suggestions else state.items, key = { it.id }) { item ->

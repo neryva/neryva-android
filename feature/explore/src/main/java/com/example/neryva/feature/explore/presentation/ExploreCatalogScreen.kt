@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,12 +34,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +67,8 @@ private val StripHeight = 84.dp
 @Composable
 internal fun ExploreCatalogScreen(
     animals: List<Animal>,
+    filter: AnimalFilter,
+    onFilterChange: (AnimalFilter) -> Unit,
     favoriteIds: Set<String>,
     onFavoriteToggle: (String) -> Unit,
     onAnimalClick: (Animal) -> Unit,
@@ -77,28 +76,33 @@ internal fun ExploreCatalogScreen(
     onFiltersClick: () -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
-    var group by rememberSaveable { mutableStateOf(OceanGroup.All) }
-    val visible = remember(animals, group) { animals.filter { group == OceanGroup.All || it.group == group.name } }
-    val pager = rememberPagerState { visible.size }
+    // A new filter starts from its first animal; coming back from an animal keeps the page.
+    val pager = key(filter.toString()) { rememberPagerState { animals.size } }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(Abyss)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            HorizontalPager(
-                state = pager,
-                modifier = Modifier.fillMaxSize(),
-                key = { visible[it].id },
-                beyondViewportPageCount = 1,
-                flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.2f)
-            ) { page ->
-                val item = visible[page]
-                AnimalPage(
-                    animal = item,
-                    favorite = animalKey(item.id) in favoriteIds,
-                    pageOffset = { pager.getOffsetDistanceInPages(page.coerceAtMost(pager.pageCount - 1)) },
-                    onFavoriteToggle = { onFavoriteToggle(animalKey(item.id)) },
-                    onClick = { onAnimalClick(item) }
-                )
+            // The whole pager is replaced with the list, so it never asks for a page the new list does not have.
+            if (animals.isEmpty()) {
+                NoMatches(onClearClick = { onFilterChange(AnimalFilter()) }, Modifier.align(Alignment.Center))
+            } else key(filter.toString()) {
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize(),
+                    key = { animals[it].id },
+                    beyondViewportPageCount = 1,
+                    flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.2f),
+                    userScrollEnabled = animals.size > 1
+                ) { page ->
+                    val item = animals[page]
+                    AnimalPage(
+                        animal = item,
+                        favorite = animalKey(item.id) in favoriteIds,
+                        pageOffset = { pager.getOffsetDistanceInPages(page.coerceAtMost(pager.pageCount - 1)) },
+                        onFavoriteToggle = { onFavoriteToggle(animalKey(item.id)) },
+                        onClick = { onAnimalClick(item) }
+                    )
+                }
             }
 
             Box(
@@ -117,9 +121,7 @@ internal fun ExploreCatalogScreen(
                     NeryvaIconButton("Buscar por nome", onSearchClick, size = 48.dp) {
                         Icon(painterResource(R.drawable.ic_search), null, tint = PrimaryText, modifier = Modifier.size(24.dp))
                     }
-                    NeryvaIconButton("Filtros", onFiltersClick, Modifier.padding(start = 8.dp), size = 48.dp) {
-                        Icon(painterResource(R.drawable.ic_tune), null, tint = PrimaryText, modifier = Modifier.size(24.dp))
-                    }
+                    FiltersButton(filter, onFiltersClick, Modifier.padding(start = 8.dp))
                 }
                 Row(
                     Modifier
@@ -129,16 +131,18 @@ internal fun ExploreCatalogScreen(
                         .selectableGroup()
                 ) {
                     OceanGroup.entries.forEach { option ->
-                        GroupTab(if (option == OceanGroup.All) "Todos" else option.label, group == option) {
-                            group = option
-                            pager.requestScrollToPage(0)
+                        GroupTab(if (option == OceanGroup.All) "Todos" else option.label, filter.group == option) {
+                            onFilterChange(filter.copy(group = option))
                         }
                     }
                 }
+                if (filter.ocean != null || filter.threat != null) {
+                    FilterSummary(animals.size, filter, onClearClick = { onFilterChange(AnimalFilter(filter.group)) })
+                }
             }
 
-            PhotoStrip(
-                animals = visible,
+            if (animals.isNotEmpty()) PhotoStrip(
+                animals = animals,
                 selected = pager.targetPage,
                 onSelect = { index ->
                     scope.launch {
@@ -150,6 +154,53 @@ internal fun ExploreCatalogScreen(
             )
         }
         ExploreTabBar(selectedIndex = 1, onTabSelected = onTabSelected)
+    }
+}
+
+/** What is limiting the list, with a quick way out. */
+@Composable
+internal fun FilterSummary(count: Int, filter: AnimalFilter, onClearClick: () -> Unit, showGroup: Boolean = false) {
+    val group = filter.group.label.takeIf { showGroup && filter.group != OceanGroup.All }
+    Row(
+        Modifier.padding(horizontal = 12.dp).clip(CircleShape).background(Abyss.copy(alpha = 0.62f)).padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            countAnimals(count) + listOfNotNull(group, filter.ocean?.label, filter.threat?.label).joinToString("") { ", $it" },
+            color = PrimaryText,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Box(
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClearClick).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) { Text("Limpar", color = Coral, style = MaterialTheme.typography.labelLarge) }
+    }
+}
+
+@Composable
+internal fun FiltersButton(filter: AnimalFilter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    NeryvaIconButton(if (filter.isActive) "Filtros, ativos" else "Filtros", onClick, modifier, size = 48.dp) {
+        Icon(
+            painterResource(R.drawable.ic_tune),
+            contentDescription = null,
+            tint = if (filter.isActive) Coral else PrimaryText,
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+
+@Composable
+private fun NoMatches(onClearClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.padding(horizontal = 20.dp)) {
+        Text("Ninguém por aqui", color = PrimaryText, style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Nenhum animal da coleção combina com esses filtros.",
+            color = PrimaryText.copy(alpha = 0.84f),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 6.dp, bottom = 18.dp)
+        )
+        NeryvaButton("Limpar filtros", onClearClick)
     }
 }
 

@@ -1,109 +1,115 @@
 package com.example.neryva.feature.explore.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.neryva.core.designsystem.component.NeryvaButton
 import com.example.neryva.core.designsystem.component.NeryvaFilterChip
-import com.example.neryva.core.designsystem.component.NeryvaInternalHeader
-import com.example.neryva.core.designsystem.theme.ActionBlue
+import com.example.neryva.core.designsystem.component.NeryvaIconButton
+import com.example.neryva.core.designsystem.theme.Abyss
+import com.example.neryva.core.designsystem.theme.PrimaryText
+import com.example.neryva.core.designsystem.theme.SecondaryText
 import com.example.neryva.feature.explore.R
+import com.example.neryva.feature.explore.data.Animal
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The photos above the button are the animals that match, updated at each choice. */
 @Composable
-fun FiltersScreen(
-    onBackClick: () -> Unit,
-    onApplyClick: () -> Unit,
-    onClearClick: () -> Unit
+internal fun FiltersScreen(
+    animals: List<Animal>,
+    applied: AnimalFilter,
+    onApply: (AnimalFilter) -> Unit,
+    onBackClick: () -> Unit
 ) {
-    var speciesFilter by remember { mutableStateOf("Todos") }
-    var regionFilter by remember { mutableStateOf("Todos") }
-    var statusFilter by remember { mutableStateOf("Todos") }
+    var filter by rememberSaveable(stateSaver = AnimalFilter.Saver) { mutableStateOf(applied) }
+    val matches = remember(filter) { animals.filter(filter::matches) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 20.dp)
-    ) {
-        NeryvaInternalHeader(
-            title = "Filtros",
-            subtitle = "Defina critérios para sua pesquisa",
-            backDescription = "Voltar",
-            onBack = onBackClick,
-            backIcon = {
-                Icon(painterResource(R.drawable.ic_arrow_back), null, tint = Color(0xFFF5FBFF))
+    Column(Modifier.fillMaxSize().background(Abyss).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)) {
+            NeryvaIconButton("Voltar", onBackClick, size = 48.dp) {
+                Icon(painterResource(R.drawable.ic_arrow_back), null, tint = PrimaryText, modifier = Modifier.size(24.dp))
             }
-        )
-
-        FilterGroup("ESPÉCIE", listOf("Todos", "Tubarões", "Baleias", "Tartarugas"), speciesFilter) { speciesFilter = it }
-        FilterGroup("HÁBITAT", listOf("Todos", "Atlântico", "Pacífico", "Indopacífico"), regionFilter) { regionFilter = it }
-        FilterGroup("STATUS DE CONSERVAÇÃO", listOf("Todos", "Em perigo", "Vulnerável", "Indeterminado"), statusFilter) { statusFilter = it }
-
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
+            if (filter.isActive) NeryvaButton("Limpar", { filter = AnimalFilter() }, secondary = true)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            ScreenTitle("Quem você quer ver?", "Escolha e veja na hora quem aparece.", Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            FilterSection("Oceano") {
+                NeryvaFilterChip("Todos", filter.ocean == null, { filter = filter.copy(ocean = null) })
+                Ocean.entries.forEach { NeryvaFilterChip(it.label, filter.ocean == it, { filter = filter.copy(ocean = it) }) }
+            }
+            FilterSection("Risco de extinção") {
+                NeryvaFilterChip("Todos", filter.threat == null, { filter = filter.copy(threat = null) })
+                Threat.entries.forEach { NeryvaFilterChip(it.label, filter.threat == it, { filter = filter.copy(threat = it) }) }
+            }
+            FilterSection("Tipo de animal") {
+                OceanGroup.entries.forEach { group ->
+                    NeryvaFilterChip(
+                        if (group == OceanGroup.All) "Todos" else group.label,
+                        filter.group == group,
+                        { filter = filter.copy(group = group) }
+                    )
+                }
+            }
+            SettingsParagraph("O oceano vem dos registros do OBIS: o animal já foi visto ali várias vezes.", Modifier.padding(top = 24.dp))
+        }
+        SettingsDivider()
+        Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.CenterStart) {
+            if (matches.isEmpty()) {
+                Text("Ninguém combina com essas escolhas.", color = SecondaryText, modifier = Modifier.padding(horizontal = 20.dp))
+            } else {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(matches, key = { it.id }) {
+                        AnimalPhoto(it.id, it.scientificName, SmallPhoto, Modifier.animateItem().size(48.dp).clip(CircleShape))
+                    }
+                }
+            }
+        }
         NeryvaButton(
-            label = "Aplicar filtros",
-            onClick = onApplyClick,
-            modifier = Modifier.fillMaxWidth()
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
-        NeryvaButton(
-            label = "Limpar filtros",
-            onClick = {
-                speciesFilter = "Todos"
-                regionFilter = "Todos"
-                statusFilter = "Todos"
-                onClearClick()
-            },
-            modifier = Modifier.fillMaxWidth(),
-            secondary = true
+            if (matches.isEmpty()) "Nenhum animal" else "Ver ${countAnimals(matches.size)}",
+            { onApply(filter) },
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp).alpha(if (matches.isEmpty()) 0.45f else 1f),
+            enabled = matches.isNotEmpty()
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterGroup(
-    title: String,
-    options: List<String>,
-    selected: String,
-    onSelected: (String) -> Unit
-) {
-    Text(
-        text = title,
-        color = ActionBlue,
-        style = MaterialTheme.typography.labelSmall,
-        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp)
-    )
+private fun FilterSection(title: String, chips: @Composable () -> Unit) {
+    SettingsSection(title)
     FlowRow(
+        Modifier.padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        options.forEach { option ->
-            NeryvaFilterChip(
-                label = option,
-                selected = selected == option,
-                onClick = { onSelected(option) }
-            )
-        }
-    }
+    ) { chips() }
 }
