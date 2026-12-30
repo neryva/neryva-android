@@ -266,6 +266,8 @@ private fun ExploreNavigation(store: AppSettingsStore) {
             val state by ocean.map.collectAsState()
             GlobalMapScreen(
                 state = state,
+                showHint = !diveLog.mapHintSeen,
+                onHintDismiss = diveLog::dismissMapHint,
                 onStart = ocean::start,
                 onGroupClick = ocean::selectGroup,
                 onSpeciesClick = ocean::selectSpecies,

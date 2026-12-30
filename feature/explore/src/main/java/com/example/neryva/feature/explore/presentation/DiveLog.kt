@@ -23,6 +23,9 @@ internal class DiveLogStore(context: Context) {
     var maxDepth by mutableIntStateOf(preferences.getInt("maxDepth", 0))
         private set
 
+    var mapHintSeen by mutableStateOf(preferences.getBoolean("mapHintSeen", false))
+        private set
+
     /** In the order they were saved. */
     var favoriteIds by mutableStateOf(
         preferences.getString("favorites", "whale-shark,green-turtle").orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
@@ -50,6 +53,12 @@ internal class DiveLogStore(context: Context) {
         if (id in metIds) return
         metIds = metIds + id
         preferences.edit().putStringSet("met", metIds).apply()
+    }
+
+    fun dismissMapHint() {
+        if (mapHintSeen) return
+        mapHintSeen = true
+        preferences.edit().putBoolean("mapHintSeen", true).apply()
     }
 
     fun reach(depth: Int) {

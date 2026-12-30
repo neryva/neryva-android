@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -56,6 +57,8 @@ import com.example.neryva.feature.explore.data.OceanStats
 @Composable
 internal fun GlobalMapScreen(
     state: OceanMapState,
+    showHint: Boolean,
+    onHintDismiss: () -> Unit,
     onStart: () -> Unit,
     onGroupClick: (OceanGroup) -> Unit,
     onSpeciesClick: (OceanSpecies) -> Unit,
@@ -107,10 +110,14 @@ internal fun GlobalMapScreen(
                 marker = state.place?.let { Offset(it.longitude.toFloat(), it.latitude.toFloat()) },
                 photos = rememberMapPhotos(shown, camera),
                 onPhotoClick = { id ->
+                    onHintDismiss()
                     if (state.species != null) onAnimalClick(state.species)
                     else repository.find(id)?.let { onSpeciesClick(it.toSpecies()) }
                 },
-                onPlaceClick = onPlaceClick,
+                onPlaceClick = { longitude, latitude ->
+                    onHintDismiss()
+                    onPlaceClick(longitude, latitude)
+                },
                 modifier = Modifier.fillMaxSize().semantics {
                     contentDescription = "Mapa-múndi com os registros de $title. " +
                         "Toque em uma foto para conhecer o animal, ou no mar para ver quem foi visto ali."
@@ -136,6 +143,9 @@ internal fun GlobalMapScreen(
             ) {
                 SymbolButton("Aproximar", "+") { camera.zoomBy(1.7f) }
                 SymbolButton("Afastar", "−") { camera.zoomBy(1 / 1.7f) }
+            }
+            if (showHint && state.species == null && state.place == null) {
+                MapHint(onHintDismiss, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 80.dp, bottom = 16.dp))
             }
             if (state.loading) {
                 CircularProgressIndicator(
@@ -165,6 +175,29 @@ internal fun GlobalMapScreen(
             SummaryPanel(state, title, onClearSpecies, onChooseClick, onAnimalClick, onRetry)
         }
         ExploreTabBar(selectedIndex = 2, onTabSelected = onTabSelected)
+    }
+}
+
+/** Shown until the user dismisses it or touches something on the map. */
+@Composable
+private fun MapHint(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 28.dp, bottomEnd = 6.dp, bottomStart = 6.dp))
+            .background(Abyss.copy(alpha = 0.94f))
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp)
+    ) {
+        Text("O mapa é todo seu", color = PrimaryText, style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Arraste para viajar e afaste dois dedos para chegar perto. Depois, toque em um animal ou no mar.",
+            color = PrimaryText.copy(alpha = 0.84f),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Box(
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onDismiss),
+            contentAlignment = Alignment.CenterStart
+        ) { Text("Entendi", color = Coral, style = MaterialTheme.typography.labelLarge) }
     }
 }
 
