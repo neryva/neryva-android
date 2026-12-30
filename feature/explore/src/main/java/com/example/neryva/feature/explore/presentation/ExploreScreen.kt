@@ -70,7 +70,7 @@ internal val DiveStops = listOf(
     DiveStop(12, "Uma sombra\npassa por cima.", "O maior peixe do mundo se alimenta de alguns dos menores seres do mar.", "Conhecer o tubarão-baleia", R.drawable.poster_shark, R.raw.video_2),
     DiveStop(40, "Mil peixes,\num só corpo.", "No cardume, cada um reage ao vizinho, e o grupo inteiro muda de direção.", "Ver os animais no mapa", R.drawable.poster_shoal, R.raw.video_3),
     DiveStop(90, "O fundo\ntambém caminha.", "Entre pedras e areia, as antenas da lagosta chegam antes dela.", "Ler as descobertas", R.drawable.poster_lobster, R.raw.video_1),
-    DiveStop(200, "Aqui a luz\nquase acaba.", "Por volta dos 200 metros começa a zona de penumbra do oceano.", "Voltar à superfície", R.drawable.poster_jelly, R.raw.video_4)
+    DiveStop(200, "Aqui a luz\nquase acaba.", "Por volta dos 200 metros começa a zona de penumbra do oceano.", "Continuar descendo", R.drawable.poster_jelly, R.raw.video_4)
 )
 
 @Composable
@@ -81,6 +81,7 @@ internal fun ExploreScreen(
     onSpeciesClick: (MarineSpecies) -> Unit,
     onTabSelected: (Int) -> Unit,
     onDiscoveriesClick: () -> Unit,
+    onDescendClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onDepthReached: (Int) -> Unit
 ) {
@@ -96,7 +97,6 @@ internal fun ExploreScreen(
     }
 
     val pager = rememberPagerState { DiveStops.size }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(pager.settledPage) { onDepthReached(DiveStops[pager.settledPage].depth) }
 
@@ -117,7 +117,7 @@ internal fun ExploreScreen(
                             1 -> uiState.species.find { it.id == "whale-shark" }?.let(onSpeciesClick)
                             2 -> onTabSelected(2)
                             3 -> onDiscoveriesClick()
-                            else -> scope.launch { pager.animateScrollToPage(0) }
+                            else -> onDescendClick()
                         }
                     }
                 )

@@ -207,6 +207,7 @@ internal fun AnimalScreen(
                 facts.group?.let { FactRow("Grupo", it.label) }
                 facts.family?.let { FactRow("Família", it) }
                 bundled?.let { FactRow("Tamanho", it.size.describe()) }
+                bundled?.depth?.let { FactRow("Profundidade", "até ${formatCount(it.toLong())} m") }
                 Text(
                     "Registros e classificação: OBIS. São observações reunidas ao longo dos anos, não a posição atual do animal." +
                         if (facts.article?.url != null && facts.article?.text != null) " Texto: Wikipédia, CC BY-SA 4.0." else "",

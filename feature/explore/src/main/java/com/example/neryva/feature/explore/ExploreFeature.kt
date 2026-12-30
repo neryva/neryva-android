@@ -41,6 +41,7 @@ import com.example.neryva.feature.explore.presentation.AppSettings
 import com.example.neryva.feature.explore.presentation.AppSettingsStore
 import com.example.neryva.feature.explore.presentation.CollectionScreen
 import com.example.neryva.feature.explore.presentation.CompareScreen
+import com.example.neryva.feature.explore.presentation.DescentScreen
 import com.example.neryva.feature.explore.presentation.DailyEncounterScreen
 import com.example.neryva.feature.explore.presentation.DiscoveriesScreen
 import com.example.neryva.feature.explore.presentation.DiscoveryDetailsScreen
@@ -93,6 +94,7 @@ private const val TrackingRoute = "tracking/{speciesId}"
 private const val LocationHistoryRoute = "location-history/{speciesId}"
 private const val DailyEncounterRoute = "daily-encounter"
 private const val CollectionRoute = "collection"
+private const val DescentRoute = "descent"
 private const val CompareRoute = "compare/{speciesId}"
 private const val SpeciesAboutRoute = "species-about/{speciesId}"
 private const val SpeciesDetailsRoute = "species/{speciesId}"
@@ -212,6 +214,7 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 onAnimalOfDayClick = { navController.navigate(DailyEncounterRoute) },
                 onTabSelected = onTabSelected,
                 onDiscoveriesClick = { navController.navigate(DiscoveriesRoute) },
+                onDescendClick = { navController.navigate(DescentRoute) },
                 onNotificationsClick = { navController.navigate(NotificationsRoute) },
                 onDepthReached = diveLog::reach,
                 onSpeciesClick = { species ->
@@ -328,6 +331,14 @@ private fun ExploreNavigation(store: AppSettingsStore) {
                 onFavoriteToggle = { diveLog.toggleFavorite(key) },
                 onMapClick = { showOnMap(animalOfDay.toSaved()) },
                 onAnimalClick = { openAnimal(animalOfDay.toSpecies()) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(route = DescentRoute) {
+            DescentScreen(
+                animals = collection,
+                onAnimalClick = { openAnimal(it.toSpecies()) },
                 onBackClick = { navController.popBackStack() }
             )
         }

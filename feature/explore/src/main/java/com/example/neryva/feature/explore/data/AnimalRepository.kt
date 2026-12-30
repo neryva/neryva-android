@@ -34,7 +34,9 @@ internal data class Animal(
     val fact: String,
     /** Names of the Ocean entries where OBIS has a meaningful share of the records. */
     val oceans: List<String>,
-    val size: AnimalSize
+    val size: AnimalSize,
+    /** How deep it can be found, in meters, or null when no source was found. */
+    val depth: Int?
 )
 
 /** About how big a large adult gets. [measure] says what was measured, such as "comprimento" or "envergadura". */
@@ -169,7 +171,8 @@ internal class AnimalRepository(private val context: Context, val obis: ObisRepo
         ),
         fact = field[12],
         oceans = field[13].split(' '),
-        size = field[14].split(' ').let { (meters, measure) -> AnimalSize(meters.toFloat(), measure) }
+        size = field[14].split(' ').let { (meters, measure) -> AnimalSize(meters.toFloat(), measure) },
+        depth = field[15].toIntOrNull()
     )
 
     private fun String.shorten(): String {
